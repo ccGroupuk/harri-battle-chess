@@ -32,6 +32,7 @@ import {
   RotateCcw,
   Swords,
   Palette,
+  Store,
 } from "lucide-react";
 
 const CANVAS_SIZE = 192;
@@ -281,6 +282,11 @@ export default function PieceStudio() {
           <span className="text-sm text-muted-foreground" data-testid="text-saved-count">
             {savedCount} of 14 pieces drawn
           </span>
+          <Link href="/market">
+            <Button variant="outline" className="border-emerald-400/50 text-emerald-400" data-testid="button-go-to-market">
+              <Store className="w-4 h-4 mr-2" /> Sell in the Artist Market
+            </Button>
+          </Link>
           <Button onClick={testInBattle} disabled={createGame.isPending} data-testid="button-test-in-battle"
             className="bg-gradient-to-r from-red-600 to-red-800 border border-red-400">
             <Swords className="w-4 h-4 mr-2" /> Test in a battle

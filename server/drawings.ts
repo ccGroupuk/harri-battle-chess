@@ -10,7 +10,7 @@ export const DRAWABLE_TYPES = ["king", "queen", "rook", "bishop", "knight", "paw
 const MAX_IMAGE_CHARS = 95_000; // stays under express.json's 100kb default body limit
 
 let ready: Promise<void> | null = null;
-function ensureTable(): Promise<void> {
+export function ensureDrawingsTable(): Promise<void> {
   if (!ready) {
     ready = pool
       .query(
@@ -33,7 +33,7 @@ function ensureTable(): Promise<void> {
 type DrawingsRow = { enabled: boolean; drawings: Record<string, string> };
 
 async function getForPlayer(playerId: number): Promise<DrawingsRow> {
-  await ensureTable();
+  await ensureDrawingsTable();
   const { rows } = await pool.query("SELECT enabled, drawings FROM player_drawings WHERE player_id = $1", [playerId]);
   return rows[0] ? { enabled: rows[0].enabled, drawings: rows[0].drawings || {} } : { enabled: true, drawings: {} };
 }
@@ -54,7 +54,7 @@ const pieceBody = z.object({
 });
 
 export function registerDrawingRoutes(app: Express) {
-  ensureTable().catch((err) => console.error("Could not create player_drawings table:", err));
+  ensureDrawingsTable().catch((err) => console.error("Could not create player_drawings table:", err));
 
   // Your own drawings
   app.get("/api/drawings/me", async (req, res) => {
@@ -76,7 +76,7 @@ export function registerDrawingRoutes(app: Express) {
     const { color, type, image } = parsed.data;
     const key = `${color}_${type}`;
     try {
-      await ensureTable();
+      await ensureDrawingsTable();
       if (image) {
         await pool.query(
           `INSERT INTO player_drawings (player_id, drawings) VALUES ($1, jsonb_build_object($2::text, $3::text))
@@ -103,7 +103,7 @@ export function registerDrawingRoutes(app: Express) {
     const parsed = z.object({ enabled: z.boolean() }).safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "enabled must be true or false" });
     try {
-      await ensureTable();
+      await ensureDrawingsTable();
       await pool.query(
         `INSERT INTO player_drawings (player_id, enabled) VALUES ($1, $2)
          ON CONFLICT (player_id) DO UPDATE SET enabled = $2, updated_at = now()`,
@@ -118,7 +118,7 @@ export function registerDrawingRoutes(app: Express) {
   // Another player's drawings, by hero name (used to show your online opponent's art)
   app.get("/api/drawings/player/:name", async (req, res) => {
     try {
-      await ensureTable();
+      await ensureDrawingsTable();
       const { rows } = await pool.query(
         `SELECT d.enabled, d.drawings FROM player_drawings d
            JOIN leaderboard l ON l.id = d.player_id

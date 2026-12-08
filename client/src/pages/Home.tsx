@@ -2,7 +2,7 @@ import { useCreateGame } from "@/hooks/use-game";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Shield, Skull, Zap, Bot, Users, Swords, Trophy, ShoppingBag, Globe, LogOut, BookOpen, Palette } from "lucide-react";
+import { Shield, Skull, Zap, Bot, Users, Swords, Trophy, ShoppingBag, Globe, LogOut, BookOpen, Palette, Store } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { GameMode } from "@shared/schema";
@@ -223,6 +223,17 @@ export default function Home() {
               >
                 <Palette className="w-5 h-5" />
                 Piece Studio
+              </Button>
+            </Link>
+            <Link href="/market">
+              <Button
+                variant="outline"
+                size="lg"
+                data-testid="button-artist-market"
+                className="flex items-center gap-2 text-emerald-400 border-emerald-400/50 hover:bg-emerald-400/10"
+              >
+                <Store className="w-5 h-5" />
+                Artist Market
               </Button>
             </Link>
             <Link href="/tutorial">

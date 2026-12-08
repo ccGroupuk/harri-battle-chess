@@ -6,6 +6,7 @@ import { z } from "zod";
 import { type PieceType, insertLeaderboardSchema, insertShopItemSchema } from "@shared/schema";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { registerDrawingRoutes } from "./drawings";
+import { registerPackRoutes } from "./packs";
 import {
   joinQueue, cancelQueue, makeGameMove, resignGame as resignOnlineGame,
   reportCheckmate, reportDraw, reconnectToGame
@@ -18,6 +19,7 @@ export async function registerRoutes(
   // Register object storage routes
   registerObjectStorageRoutes(app);
   registerDrawingRoutes(app);
+  registerPackRoutes(app);
   
   app.post(api.games.create.path, async (req, res) => {
     try {
