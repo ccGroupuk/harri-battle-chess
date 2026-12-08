@@ -180,6 +180,17 @@ export default function Home() {
             </Button>
           </Link>
 
+          <Link href="/three-player">
+            <Button
+              size="lg"
+              data-testid="button-three-player"
+              className="text-lg px-8 py-6 rounded-2xl font-bold bg-gradient-to-r from-yellow-400 via-blue-600 to-red-600 text-white border-2 border-yellow-300/60 shadow-[0_0_30px_rgba(250,204,21,0.3)] hover:shadow-[0_0_50px_rgba(250,204,21,0.5)] hover:-translate-y-1 transition-all duration-300"
+            >
+              <Swords className="w-5 h-5 mr-2" />
+              3-Player Battle
+            </Button>
+          </Link>
+
           <div className="flex flex-wrap gap-4 justify-center">
             <Link href="/leaderboard">
               <Button
