@@ -2,7 +2,8 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useRoute } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useGame, useUpdateGame } from "@/hooks/use-game";
-import { GameBoard } from "@/components/GameBoard";
+import { GameBoard, DEFAULT_THEME } from "@/components/GameBoard";
+import { useMyDrawings, imagesForSide, withDrawings } from "@/hooks/use-drawings";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ArrowLeft, RefreshCw, Trophy, Bot, User, Swords, Star, Undo2 } from "lucide-react";
@@ -63,7 +64,7 @@ export default function GameRoom() {
   });
 
   // Get equipped board theme
-  const equippedBoardTheme = (() => {
+  const equippedShopTheme = (() => {
     let theme: any = undefined;
 
     const equippedBoard = equippedItems.find(p => {
@@ -112,6 +113,15 @@ export default function GameRoom() {
 
     return theme;
   })();
+
+  // Hand-drawn pieces from the Piece Studio (when switched on)
+  const { data: myDrawings } = useMyDrawings();
+  const equippedBoardTheme = withDrawings(
+    equippedShopTheme,
+    DEFAULT_THEME,
+    imagesForSide(myDrawings, 'w'),
+    imagesForSide(myDrawings, 'b'),
+  );
 
   // Mutation to award XP (atomic increment)
   const awardXpMutation = useMutation({

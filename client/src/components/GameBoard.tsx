@@ -115,8 +115,8 @@ interface BoardTheme {
   lightColor: string;
   darkColor: string;
   backgroundImage?: string;
-  heroPieceStyle?: { textureUrl?: string; useClassicSvg?: boolean };
-  villainPieceStyle?: { textureUrl?: string; useClassicSvg?: boolean };
+  heroPieceStyle?: { textureUrl?: string; useClassicSvg?: boolean; drawnImages?: Partial<Record<string, string>> };
+  villainPieceStyle?: { textureUrl?: string; useClassicSvg?: boolean; drawnImages?: Partial<Record<string, string>> };
 }
 
 export interface MoveInfo {
@@ -136,7 +136,7 @@ interface GameBoardProps {
   onCastlingRightsChange?: (rights: CastlingRights) => void;
 }
 
-const DEFAULT_THEME: BoardTheme = {
+export const DEFAULT_THEME: BoardTheme = {
   lightColor: '#cbd5e1',
   darkColor: '#1e293b',
 };

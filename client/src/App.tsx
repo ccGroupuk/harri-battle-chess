@@ -16,6 +16,7 @@ import AuthPage from "@/pages/AuthPage";
 import CustomArmyBuilder from "@/pages/CustomArmyBuilder";
 import Tutorial from "@/pages/Tutorial";
 import ThreePlayerGame from "@/pages/ThreePlayerGame";
+import PieceStudio from "@/pages/PieceStudio";
 
 function Router() {
   const { user, isLoading } = useAuth();
@@ -42,6 +43,7 @@ function Router() {
       <Route path="/custom-army" component={CustomArmyBuilder} />
       <Route path="/tutorial" component={Tutorial} />
       <Route path="/three-player" component={ThreePlayerGame} />
+      <Route path="/piece-studio" component={PieceStudio} />
       <Route component={NotFound} />
     </Switch>
   );

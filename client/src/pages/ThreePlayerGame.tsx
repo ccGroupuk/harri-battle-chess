@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { PieceIcon } from "@/components/PieceIcon";
+import { useMyDrawings, imagesForSide, type DrawnImages } from "@/hooks/use-drawings";
 import { ArrowLeft, RotateCcw, Undo2, Crown, Skull } from "lucide-react";
 import {
   type TPState,
@@ -50,9 +51,16 @@ function XMenPiece({ piece }: { piece: TPPiece }) {
   );
 }
 
-function BoardPiece({ piece }: { piece: TPPiece }) {
+function BoardPiece({ piece, heroImages, villainImages }: { piece: TPPiece; heroImages?: DrawnImages; villainImages?: DrawnImages }) {
   if (piece.color === 1) return <XMenPiece piece={piece} />;
-  return <PieceIcon piece={{ type: piece.type, color: piece.color === 0 ? "w" : "b" } as any} className="w-full h-full" />;
+  const images = piece.color === 0 ? heroImages : villainImages;
+  return (
+    <PieceIcon
+      piece={{ type: piece.type, color: piece.color === 0 ? "w" : "b" } as any}
+      className="w-full h-full"
+      pieceStyle={images ? { drawnImages: images } : undefined}
+    />
+  );
 }
 
 export default function ThreePlayerGame() {
@@ -60,6 +68,9 @@ export default function ThreePlayerGame() {
   const [history, setHistory] = useState<TPState[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const { data: myDrawings } = useMyDrawings();
+  const heroImages = imagesForSide(myDrawings, "w");
+  const villainImages = imagesForSide(myDrawings, "b");
 
   const over = state.winner !== null || state.drawn;
   const myTurn = state.turn === HUMAN && !over && state.alive[HUMAN];
@@ -213,7 +224,7 @@ export default function ThreePlayerGame() {
                     transform: "translate(-50%, -50%)",
                   }}
                 >
-                  <BoardPiece piece={p} />
+                  <BoardPiece piece={p} heroImages={heroImages} villainImages={villainImages} />
                 </div>
               );
             })}

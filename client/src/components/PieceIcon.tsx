@@ -5,7 +5,7 @@ interface PieceIconProps {
   piece: Piece;
   className?: string;
   desaturated?: boolean;
-  pieceStyle?: { textureUrl?: string; useClassicSvg?: boolean };
+  pieceStyle?: { textureUrl?: string; useClassicSvg?: boolean; drawnImages?: Partial<Record<string, string>> };
 }
 
 const PIECE_LETTERS: Record<string, string> = {
@@ -371,6 +371,24 @@ export function PieceIcon({ piece, className, desaturated, pieceStyle }: PieceIc
 
   const SvgMap = isWhite ? HERO_SVGS : VILLAIN_SVGS;
   const SvgComponent = SvgMap[piece.type];
+
+  const drawn = pieceStyle?.drawnImages?.[piece.type];
+  if (drawn) {
+    return (
+      <motion.div
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        className={`relative flex items-center justify-center ${desaturated ? 'opacity-50 grayscale-[40%]' : ''} ${className || ''}`}
+        style={{ filter: desaturated ? undefined : (isWhite ? "drop-shadow(0 0 4px rgba(59,130,246,0.7))" : "drop-shadow(0 0 4px rgba(239,68,68,0.7))") }}
+        title={HERO_NAMES[piece.type]?.[piece.color] || piece.type}
+        data-testid={`piece-${piece.color}-${piece.type}-drawn`}
+      >
+        <div className={`w-full h-full rounded-md border ${isWhite ? 'border-blue-400/50' : 'border-red-500/50'} bg-zinc-900/60 overflow-hidden`}>
+          <img src={drawn} alt="" draggable={false} className="w-full h-full object-contain" />
+        </div>
+      </motion.div>
+    );
+  }
 
   if (pieceStyle?.useClassicSvg) {
     return (

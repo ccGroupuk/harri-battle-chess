@@ -8,7 +8,8 @@ import {
   ArrowLeft, Globe, Search, Swords, Clock,
   User, RefreshCw, Flag
 } from "lucide-react";
-import { GameBoard, MoveInfo } from "@/components/GameBoard";
+import { GameBoard, MoveInfo, DEFAULT_THEME } from "@/components/GameBoard";
+import { useMyDrawings, usePlayerDrawings, imagesForSide, withDrawings } from "@/hooks/use-drawings";
 import {
   BoardState, PieceColor, INITIAL_BOARD, moveToUCI,
   PieceType
@@ -103,7 +104,7 @@ export default function OnlineMatch() {
     queryKey: ["/api/shop/items"],
   });
 
-  const equippedBoardTheme = (() => {
+  const equippedShopTheme = (() => {
     let theme: any = undefined;
 
     const equippedBoard = equippedItems.find(p => {
@@ -154,6 +155,20 @@ export default function OnlineMatch() {
 
     return theme;
   })();
+
+  // Hand-drawn pieces: yours on your colour, your opponent's on theirs
+  const { data: myDrawings } = useMyDrawings();
+  const { data: opponentDrawings } = usePlayerDrawings(gameInfo?.opponentName);
+  const myDrawColor = gameInfo?.myColor === 'b' ? 'b' : 'w';
+  const oppDrawColor = myDrawColor === 'w' ? 'b' : 'w';
+  const mySideImages = imagesForSide(myDrawings, myDrawColor);
+  const oppSideImages = imagesForSide(opponentDrawings, oppDrawColor);
+  const equippedBoardTheme = withDrawings(
+    equippedShopTheme,
+    DEFAULT_THEME,
+    myDrawColor === 'w' ? mySideImages : oppSideImages,
+    myDrawColor === 'b' ? mySideImages : oppSideImages,
+  );
 
   const cleanup = useCallback(() => {
     if (eventSourceRef.current) {
