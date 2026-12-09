@@ -70,17 +70,17 @@ function Tile({
           onClick();
         }
       }}
-      className={`group h-full flex items-start gap-3 rounded-2xl border-2 border-white/10 bg-zinc-900/70 p-4 text-left transition-all duration-200 ${a.ring} ${
+      className={`group h-full min-h-[104px] md:min-h-[120px] flex items-center gap-4 md:gap-5 rounded-2xl border-2 border-white/10 bg-zinc-900/70 p-5 md:p-6 text-left transition-all duration-200 ${a.ring} ${
         children ? "" : "cursor-pointer hover:-translate-y-0.5 hover:bg-zinc-800/80"
       }`}
       data-testid={testId}
     >
-      <div className={`shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br ${a.icon} flex items-center justify-center shadow-lg`}>
-        {busy ? <Zap className="w-6 h-6 text-white animate-spin" /> : <Icon className="w-6 h-6 text-white" />}
+      <div className={`shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br ${a.icon} flex items-center justify-center shadow-lg`}>
+        {busy ? <Zap className="w-8 h-8 md:w-10 md:h-10 text-white animate-spin" /> : <Icon className="w-8 h-8 md:w-10 md:h-10 text-white" />}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="font-bold text-base leading-tight">{title}</div>
-        <div className="text-xs text-muted-foreground mt-0.5">{description}</div>
+        <div className="font-black text-xl md:text-2xl leading-tight">{title}</div>
+        <div className="text-sm md:text-base text-muted-foreground mt-1">{description}</div>
         {children}
       </div>
     </div>
@@ -98,8 +98,8 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   return (
     <section className="space-y-3">
       <div className="flex items-baseline justify-between gap-2 px-1">
-        <h2 className="text-sm font-black tracking-[0.2em] text-muted-foreground uppercase">{title}</h2>
-        {hint && <span className="text-xs text-yellow-300/90">{hint}</span>}
+        <h2 className="text-base md:text-lg font-black tracking-[0.2em] text-muted-foreground uppercase">{title}</h2>
+        {hint && <span className="text-sm text-yellow-300/90 font-bold">{hint}</span>}
       </div>
       {children}
     </section>
@@ -138,7 +138,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/80 to-background" />
       </div>
 
-      <div className="relative z-10 max-w-4xl mx-auto px-4 py-5 md:py-8 space-y-7">
+      <div className="relative z-10 max-w-5xl mx-auto px-4 py-5 md:py-8 space-y-8">
         {/* Top bar: who you are */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 rounded-full bg-zinc-900/80 border border-white/10 pl-3 pr-4 py-1.5" data-testid="home-player">
@@ -175,15 +175,15 @@ export default function Home() {
 
         {/* PLAY */}
         <Section title="Play" hint="Win 300 XP · Draw 150 XP">
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid md:grid-cols-2 gap-4">
             <Tile icon={Bot} title="Vs Computer" description="Practise against the AI. Choose how tough:" accent="green" testId="tile-ai">
-              <div className="flex gap-2 mt-2.5">
+              <div className="flex gap-2 mt-3">
                 {AI_LEVELS.map((l) => (
                   <button
                     key={l.mode}
                     onClick={() => start(l.mode)}
                     disabled={createGame.isPending}
-                    className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-bold text-white transition ${l.cls} disabled:opacity-60`}
+                    className={`flex-1 rounded-xl px-3 py-3 md:py-4 text-base md:text-lg font-black text-white transition ${l.cls} disabled:opacity-60`}
                     data-testid={`mode-${l.mode}`}
                   >
                     {starting === l.mode ? "..." : l.label}
@@ -238,7 +238,7 @@ export default function Home() {
 
         {/* CREATE & COLLECT */}
         <Section title="Create & Collect">
-          <div className="grid sm:grid-cols-3 gap-3">
+          <div className="grid md:grid-cols-3 gap-4">
             <Tile icon={Palette} title="Piece Studio" description="Draw your own pieces" accent="pink" href="/piece-studio" testId="button-piece-studio" />
             <Tile icon={Store} title="Artist Market" description="Buy and sell piece packs" accent="emerald" href="/market" testId="button-artist-market" />
             <Tile icon={ShoppingBag} title="Shop" description="Boards and piece styles" accent="purple" href="/shop" testId="button-shop" />
@@ -247,7 +247,7 @@ export default function Home() {
 
         {/* MORE */}
         <Section title="More">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid sm:grid-cols-2 gap-4">
             <Tile icon={Trophy} title="Leaderboard" description="Top players and XP" accent="yellow" href="/leaderboard" testId="button-leaderboard" />
             <Tile icon={BookOpen} title="How to Play" description="Learn the moves" accent="sky" href="/tutorial" testId="button-tutorial" />
           </div>
