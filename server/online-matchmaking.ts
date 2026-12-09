@@ -270,3 +270,17 @@ export function reconnectToGame(gameId: string, playerId: string, res: Response)
 
   return true;
 }
+
+// Finished-game lookup for XP rewards (results are kept for 60 seconds after the end).
+export function getOnlineGameResult(
+  gameId: string,
+): { white: string; black: string; status: "playing" | "ended"; winner?: "w" | "b" } | null {
+  const game = activeGames.get(gameId);
+  if (!game) return null;
+  return {
+    white: game.white.username,
+    black: game.black.username,
+    status: game.status,
+    winner: game.result?.winner,
+  };
+}

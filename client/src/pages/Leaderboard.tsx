@@ -10,9 +10,101 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { LeaderboardEntry } from "@shared/schema";
 import { useUpload } from "@/hooks/use-upload";
+import { useAuth } from "@/hooks/use-auth";
+import { Gift } from "lucide-react";
+
+const OWNER_NAMES = ["harri"];
+
+function GiveXpPanel({ entries }: { entries: LeaderboardEntry[] }) {
+  const { toast } = useToast();
+  const [playerId, setPlayerId] = useState<string>("");
+  const [amount, setAmount] = useState("300");
+  const [note, setNote] = useState("");
+  const give = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/admin/give-xp", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ playerId: Number(playerId), amount: Number(amount), note: note.trim() || undefined }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "Couldn't give XP");
+      return data as { name: string; amount: number; xp: number };
+    },
+    onSuccess: (r) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/leaderboard"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({
+        title: r.amount > 0 ? `Gave ${r.amount.toLocaleString()} XP to ${r.name}` : `Took ${Math.abs(r.amount).toLocaleString()} XP from ${r.name}`,
+        description: `${r.name} now has ${r.xp.toLocaleString()} XP`,
+      });
+      setNote("");
+    },
+    onError: (e: Error) => toast({ title: "Couldn't give XP", description: e.message, variant: "destructive" }),
+  });
+
+  return (
+    <Card className="mb-6 bg-yellow-500/5 border-yellow-500/40" data-testid="card-give-xp">
+      <CardHeader>
+        <CardTitle className="text-yellow-300 flex items-center gap-2">
+          <Gift className="w-5 h-5" /> Give XP (owner only)
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <select
+          value={playerId}
+          onChange={(e) => setPlayerId(e.target.value)}
+          className="w-full rounded-md bg-slate-700 border border-slate-600 text-white px-3 py-2"
+          data-testid="select-give-xp-player"
+        >
+          <option value="">Choose a player...</option>
+          {entries.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.name} ({e.xp.toLocaleString()} XP)
+            </option>
+          ))}
+        </select>
+        <div className="flex flex-wrap gap-2">
+          {[100, 300, 1000, 5000].map((n) => (
+            <Button key={n} type="button" size="sm" variant={amount === String(n) ? "default" : "outline"} onClick={() => setAmount(String(n))}>
+              +{n.toLocaleString()}
+            </Button>
+          ))}
+          <Input
+            type="number"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            className="w-32 bg-slate-700 border-slate-600 text-white"
+            data-testid="input-give-xp-amount"
+          />
+        </div>
+        <Input
+          placeholder="Reason (optional), e.g. Tournament prize"
+          value={note}
+          maxLength={100}
+          onChange={(e) => setNote(e.target.value)}
+          className="bg-slate-700 border-slate-600 text-white"
+          data-testid="input-give-xp-note"
+        />
+        <Button
+          onClick={() => give.mutate()}
+          disabled={!playerId || !Number(amount) || give.isPending}
+          className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold"
+          data-testid="button-give-xp"
+        >
+          {give.isPending ? "Giving..." : Number(amount) < 0 ? "Take XP" : "Give XP"}
+        </Button>
+        <p className="text-xs text-slate-400">Use a minus number to take XP away (XP never goes below 0).</p>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function Leaderboard() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const isOwner = !!user && OWNER_NAMES.includes(user.name.toLowerCase());
   const [name, setName] = useState("");
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -24,7 +116,7 @@ export default function Leaderboard() {
   const selectPlayer = (id: number) => {
     setCurrentPlayerId(id);
     localStorage.setItem("currentPlayerId", id.toString());
-    toast({ title: "Player selected! XP will be tracked for this player." });
+    toast({ title: "Player selected!" });
   };
 
   const { uploadFile, isUploading } = useUpload({
@@ -64,6 +156,7 @@ export default function Leaderboard() {
       queryClient.invalidateQueries({ queryKey: ["/api/leaderboard"] });
       toast({ title: "Player removed" });
     },
+    onError: () => toast({ title: "Only the owner can remove players", variant: "destructive" }),
   });
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -153,6 +246,8 @@ export default function Leaderboard() {
           </CardContent>
         </Card>
 
+        {isOwner && <GiveXpPanel entries={entries} />}
+
         <Card className="bg-slate-800/50 border-slate-700">
           <CardHeader>
             <CardTitle className="text-white">Players</CardTitle>
@@ -204,7 +299,7 @@ export default function Leaderboard() {
                       <Star className="w-4 h-4" />
                       <span data-testid={`xp-${entry.id}`}>{entry.xp}</span>
                     </div>
-                    <Button
+                    {isOwner && <Button
                       variant="ghost"
                       size="icon"
                       className="text-red-400"
@@ -215,7 +310,7 @@ export default function Leaderboard() {
                       data-testid={`button-delete-${entry.id}`}
                     >
                       <Trash2 className="w-4 h-4" />
-                    </Button>
+                    </Button>}
                   </div>
                 ))}
               </div>

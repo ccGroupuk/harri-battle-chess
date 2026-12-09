@@ -18,6 +18,7 @@ import type { Piece, PlayerPurchase, ShopItem } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useClaimXp } from "@/hooks/use-xp";
 
 type MatchPhase = "idle" | "seeking" | "matched" | "playing" | "ended";
 
@@ -64,35 +65,15 @@ export default function OnlineMatch() {
   const currentPlayerId = localStorage.getItem("currentPlayerId");
   const xpAwardedRef = useRef(false);
 
-  const awardXpMutation = useMutation({
-    mutationFn: async ({ id, amount }: { id: number, amount: number }) => {
-      const res = await apiRequest("POST", `/api/leaderboard/${id}/xp`, { amount });
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/leaderboard"] });
-    }
-  });
+  const claimXp = useClaimXp();
 
   useEffect(() => {
-    if (phase === "ended" && gameResult && currentPlayerId && gameInfo && !xpAwardedRef.current) {
+    // Win 300, draw 150, loss 0: the server checks the match result itself
+    if (phase === "ended" && gameResult && gameInfo && !xpAwardedRef.current) {
       xpAwardedRef.current = true;
-      let xpAmount = 0;
-      
-      if (gameResult.winner === gameInfo.myColor) {
-        xpAmount = 500;
-      } else if (gameResult.winner) {
-        xpAmount = 2;
-      } else {
-        xpAmount = 1;
-      }
-      
-      awardXpMutation.mutate({ 
-        id: parseInt(currentPlayerId), 
-        amount: xpAmount 
-      });
+      claimXp.mutate({ kind: "online", gameId: gameInfo.gameId });
     }
-  }, [phase, gameResult, currentPlayerId, gameInfo]);
+  }, [phase, gameResult, gameInfo]);
 
   const parsedPlayerId = currentPlayerId ? parseInt(currentPlayerId) : null;
   const { data: equippedItems = [] } = useQuery<PlayerPurchase[]>({
@@ -372,16 +353,6 @@ export default function OnlineMatch() {
   };
 
   const handleBoardMove = (_newBoard: BoardState, _nextTurn: PieceColor, capturedPieceType?: string) => {
-    if (capturedPieceType && currentPlayerId && isMyTurn) {
-      let captureXp = 10;
-      if (capturedPieceType === 'pawn') captureXp = 5;
-      else if (capturedPieceType === 'queen') captureXp = 25;
-      
-      awardXpMutation.mutate({ 
-        id: parseInt(currentPlayerId), 
-        amount: captureXp 
-      });
-    }
   };
 
   const handleRematch = () => {

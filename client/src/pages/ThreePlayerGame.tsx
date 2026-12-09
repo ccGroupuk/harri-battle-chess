@@ -3,6 +3,8 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { PieceIcon } from "@/components/PieceIcon";
 import { useMyDrawings, imagesForSide, type DrawnImages } from "@/hooks/use-drawings";
+import { useAuth } from "@/hooks/use-auth";
+import { useClaimXp, newBattleId } from "@/hooks/use-xp";
 import { ArrowLeft, RotateCcw, Undo2, Crown, Skull } from "lucide-react";
 import {
   type TPState,
@@ -73,6 +75,19 @@ export default function ThreePlayerGame() {
   const villainImages = imagesForSide(myDrawings, "b");
 
   const over = state.winner !== null || state.drawn;
+
+  // XP: win 300, draw 150, knocked out 0. One reward per battle.
+  const { user } = useAuth();
+  const claimXp = useClaimXp();
+  const battleId = useRef(newBattleId());
+  const claimedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user || claimedFor.current === battleId.current) return;
+    const result = state.winner === HUMAN ? "win" : state.drawn && state.alive[HUMAN] ? "draw" : !state.alive[HUMAN] || over ? "loss" : null;
+    if (!result) return;
+    claimedFor.current = battleId.current;
+    claimXp.mutate({ kind: "three-player", battleId: battleId.current, result });
+  }, [state.winner, state.drawn, state.alive[HUMAN], over, user?.id]);
   const myTurn = state.turn === HUMAN && !over && state.alive[HUMAN];
 
   const targets = useMemo<TPMove[]>(
@@ -118,6 +133,7 @@ export default function ThreePlayerGame() {
   };
 
   const restart = () => {
+    battleId.current = newBattleId();
     setState(initialState());
     setHistory([]);
     setSelected(null);
@@ -290,6 +306,7 @@ export default function ThreePlayerGame() {
               <p>Turns go Heroes → X-Men → Villains. Pieces move as in normal chess, but lines bend through the middle of the board.</p>
               <p>Diagonals through the very centre split two ways. Pawns promote to a Queen on any enemy back row.</p>
               <p>Checkmate a player (or capture their king) to knock them out. Last army standing wins.</p>
+              <p>XP: win 300, draw 150, knocked out 0.</p>
             </div>
           </div>
         </div>

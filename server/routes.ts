@@ -6,11 +6,20 @@ import { z } from "zod";
 import { type PieceType, insertLeaderboardSchema, insertShopItemSchema } from "@shared/schema";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { registerDrawingRoutes } from "./drawings";
-import { registerPackRoutes } from "./packs";
+import { registerPackRoutes, isAdminName } from "./packs";
+import { registerXpRoutes } from "./xp";
 import {
   joinQueue, cancelQueue, makeGameMove, resignGame as resignOnlineGame,
   reportCheckmate, reportDraw, reconnectToGame
 } from "./online-matchmaking";
+
+
+// Never send password hashes to the browser.
+function withoutPassword<T extends Record<string, any>>(entry: T): Omit<T, "password"> {
+  if (!entry) return entry;
+  const { password: _password, ...rest } = entry;
+  return rest;
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -20,6 +29,7 @@ export async function registerRoutes(
   registerObjectStorageRoutes(app);
   registerDrawingRoutes(app);
   registerPackRoutes(app);
+  registerXpRoutes(app);
   
   app.post(api.games.create.path, async (req, res) => {
     try {
@@ -63,7 +73,7 @@ export async function registerRoutes(
   app.get("/api/leaderboard", async (req, res) => {
     try {
       const entries = await storage.getLeaderboard();
-      res.json(entries);
+      res.json(entries.map(withoutPassword));
     } catch (err) {
       res.status(500).json({ message: "Failed to fetch leaderboard" });
     }
@@ -72,8 +82,9 @@ export async function registerRoutes(
   app.post("/api/leaderboard", async (req, res) => {
     try {
       const input = insertLeaderboardSchema.parse(req.body);
-      const entry = await storage.createLeaderboardEntry(input);
-      res.status(201).json(entry);
+      // New players start with no XP and no password (accounts are made via /api/register).
+      const entry = await storage.createLeaderboardEntry({ ...input, xp: 0, password: "" });
+      res.status(201).json(withoutPassword(entry));
     } catch (err) {
       if (err instanceof z.ZodError) {
         res.status(400).json({ message: err.errors[0].message });
@@ -86,8 +97,13 @@ export async function registerRoutes(
   app.put("/api/leaderboard/:id", async (req, res) => {
     try {
       const input = insertLeaderboardSchema.partial().parse(req.body);
+      // Passwords are never changed here, and XP only by the owner.
+      delete (input as any).password;
+      if (!req.isAuthenticated() || !isAdminName((req.user as any)?.name)) {
+        delete (input as any).xp;
+      }
       const entry = await storage.updateLeaderboardEntry(Number(req.params.id), input);
-      res.json(entry);
+      res.json(withoutPassword(entry));
     } catch (err) {
       if (err instanceof z.ZodError) {
         res.status(400).json({ message: err.errors[0].message });
@@ -98,6 +114,9 @@ export async function registerRoutes(
   });
 
   app.delete("/api/leaderboard/:id", async (req, res) => {
+    if (!req.isAuthenticated() || !isAdminName((req.user as any)?.name)) {
+      return res.status(403).json({ message: "Only the owner can remove players" });
+    }
     try {
       await storage.deleteLeaderboardEntry(Number(req.params.id));
       res.status(204).send();
@@ -107,13 +126,17 @@ export async function registerRoutes(
   });
 
   app.post("/api/leaderboard/:id/xp", async (req, res) => {
+    // Game rewards are worked out on the server now; only the owner can add XP by hand.
+    if (!req.isAuthenticated() || !isAdminName((req.user as any)?.name)) {
+      return res.status(403).json({ message: "Only the owner can give XP" });
+    }
     try {
       const amount = z.number().int().parse(req.body.amount);
       if (amount === 0) {
         return res.status(400).json({ message: "Invalid XP amount" });
       }
       const entry = await storage.incrementXp(Number(req.params.id), amount);
-      res.json(entry);
+      res.json(withoutPassword(entry));
     } catch (err) {
       if (err instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid XP amount" });

@@ -15,6 +15,8 @@ import { PieceLegend } from "@/components/PieceLegend";
 import { CapturedPieces } from "@/components/CapturedPieces";
 import { GameMode, LeaderboardEntry, PlayerPurchase, ShopItem } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/use-auth";
+import { useClaimXp } from "@/hooks/use-xp";
 
 export default function GameRoom() {
   const [, params] = useRoute("/game/:id");
@@ -47,8 +49,9 @@ export default function GameRoom() {
     queryKey: ["/api/leaderboard"],
   });
 
-  const currentPlayer = currentPlayerId 
-    ? leaderboardEntries.find(e => e.id === parseInt(currentPlayerId)) 
+  const { user } = useAuth();
+  const currentPlayer = user
+    ? leaderboardEntries.find(e => e.id === user.id) ?? (user as unknown as LeaderboardEntry)
     : null;
 
   // Fetch equipped items for current player
@@ -123,15 +126,7 @@ export default function GameRoom() {
     imagesForSide(myDrawings, 'b'),
   );
 
-  // Mutation to award XP (atomic increment)
-  const awardXpMutation = useMutation({
-    mutationFn: async ({ id, amount }: { id: number; amount: number }) => {
-      return apiRequest("POST", `/api/leaderboard/${id}/xp`, { amount });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/leaderboard"] });
-    },
-  });
+  const claimXp = useClaimXp();
 
   const gameMode = game?.gameMode as GameMode || 'local';
   const isAIGame = gameMode.startsWith('ai_');
@@ -152,29 +147,13 @@ export default function GameRoom() {
     }
   }, [game]);
 
-  // Award XP based on game outcome: Win = 500 XP, Loss = 2 XP, Draw = 1 XP
+  // Award XP when the game ends: win 300, draw 150, loss 0 (the server decides, once per game)
   useEffect(() => {
-    if (game?.isGameOver && currentPlayerId && !xpAwardedRef.current) {
+    if (game?.isGameOver && user && !xpAwardedRef.current) {
       xpAwardedRef.current = true;
-      let xpAmount = 0;
-      
-      if (game.winner === 'w') {
-        // Player wins (heroes win)
-        xpAmount = 500;
-      } else if (game.winner === 'b') {
-        // Player loses (villains win)
-        xpAmount = 2;
-      } else {
-        // Draw (stalemate)
-        xpAmount = 1;
-      }
-      
-      awardXpMutation.mutate({ 
-        id: parseInt(currentPlayerId), 
-        amount: xpAmount 
-      });
+      claimXp.mutate({ kind: "game", gameId: game.id });
     }
-  }, [game?.isGameOver, game?.winner, currentPlayerId]);
+  }, [game?.isGameOver, game?.winner, game?.id, user?.id]);
 
   const executeMove = useCallback((newBoard: BoardState, nextTurn: 'w' | 'b') => {
     if (!gameId) return;
@@ -202,17 +181,6 @@ export default function GameRoom() {
     setLocalTurn(nextTurn);
     executeMove(newBoard, nextTurn);
     
-    // Award XP for capturing pieces if it's the player's turn (White)
-    if (capturedPieceType && currentPlayerId && localTurn === 'w') {
-      let captureXp = 10;
-      if (capturedPieceType === 'pawn') captureXp = 5;
-      else if (capturedPieceType === 'queen') captureXp = 25;
-      
-      awardXpMutation.mutate({ 
-        id: parseInt(currentPlayerId), 
-        amount: captureXp 
-      });
-    }
   };
 
   const handleUndo = useCallback(() => {
