@@ -17,6 +17,8 @@ import {
   FriendsIcon,
 } from "@/components/HomeIcons";
 import { useAuth } from "@/hooks/use-auth";
+import { isChristmasSeason } from "@/lib/season";
+import { SantaHat } from "@/components/ChristmasTheme";
 import { useState, type ReactNode } from "react";
 import { GameMode } from "@shared/schema";
 
@@ -122,6 +124,7 @@ export default function Home() {
   const createGame = useCreateGame();
   const { logoutMutation, user } = useAuth();
   const [starting, setStarting] = useState<GameMode | null>(null);
+  const [xmas] = useState(() => isChristmasSeason());
 
   const start = async (mode: GameMode) => {
     if (createGame.isPending) return;
@@ -172,10 +175,20 @@ export default function Home() {
             <span className="text-sm font-bold text-muted-foreground">VS</span>
             <Skull className="w-8 h-8 text-red-500" />
           </div>
-          <h1 className="text-4xl md:text-6xl font-comic text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-yellow-500 to-blue-600 drop-shadow-2xl">
+          <h1 className="relative inline-block text-4xl md:text-6xl font-comic text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-yellow-500 to-blue-600 drop-shadow-2xl">
+            {xmas && (
+              <SantaHat className="absolute -top-6 -left-6 md:-top-9 md:-left-9 w-12 h-9 md:w-[4.5rem] md:h-14 -rotate-[18deg]" />
+            )}
             HARRI BATTLE CHESS
           </h1>
-          <p className="text-sm text-muted-foreground">Heroes vs Villains. Pick a battle to start.</p>
+          {xmas ? (
+            <p className="text-base md:text-lg font-bold" data-testid="text-xmas-greeting">
+              <span className="text-red-400">Merry</span> <span className="text-green-400">Christmas!</span>{" "}
+              <span className="text-muted-foreground font-normal text-sm">Heroes vs Villains, festive edition.</span>
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">Heroes vs Villains. Pick a battle to start.</p>
+          )}
         </header>
 
         {/* PLAY */}

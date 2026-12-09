@@ -1,5 +1,6 @@
 // Win / lose effects: confetti + party horn, or a sad "womp womp womp".
 // Everything is generated in the browser (Web Audio + canvas), no files needed.
+import { isChristmasSeason } from "./season";
 
 let ctx: AudioContext | null = null;
 
@@ -79,6 +80,29 @@ export function playPartyHorn() {
   hornToot(ac, t, 0.35, 330, 520);
   hornToot(ac, t + 0.45, 0.7, 350, 620);
   sparkle(ac, t + 0.5);
+  if (isChristmasSeason()) jingleBells(ac, t + 1.1);
+}
+
+// A little sleigh-bell jingle: bright metallic shakes.
+function jingleBells(ac: AudioContext, t0: number) {
+  const shakes = [0, 0.18, 0.36, 0.72, 0.9, 1.08];
+  for (const off of shakes) {
+    for (let k = 0; k < 3; k++) {
+      const t = t0 + off + k * 0.025;
+      for (const [f, a] of [[2637, 0.05], [3520, 0.035], [5274, 0.02]] as const) {
+        const o = ac.createOscillator();
+        const g = ac.createGain();
+        o.type = "sine";
+        o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.02);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(a, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        o.connect(g).connect(ac.destination);
+        o.start(t);
+        o.stop(t + 0.25);
+      }
+    }
+  }
 }
 
 // Sad trombone: three falling "womp"s and a long wobbly last one.
@@ -135,6 +159,7 @@ export function playWompWomp() {
 }
 
 const CONFETTI_COLOURS = ["#3b82f6", "#ef4444", "#facc15", "#22c55e", "#a855f7", "#ec4899", "#ffffff", "#f97316"];
+const XMAS_COLOURS = ["#dc2626", "#16a34a", "#ffffff", "#facc15", "#ef4444", "#22c55e"];
 
 export function launchConfetti(durationMs = 4000) {
   if (typeof document === "undefined") return;
@@ -153,6 +178,7 @@ export function launchConfetti(durationMs = 4000) {
   const W = () => canvas.width;
   const H = () => canvas.height;
 
+  const palette = isChristmasSeason() ? XMAS_COLOURS : CONFETTI_COLOURS;
   type P = { x: number; y: number; vx: number; vy: number; rot: number; vr: number; w: number; h: number; col: string; shape: number };
   const parts: P[] = [];
   const burst = (fromLeft: boolean, n: number) => {
@@ -168,7 +194,7 @@ export function launchConfetti(durationMs = 4000) {
         vr: (Math.random() - 0.5) * 0.4,
         w: (6 + Math.random() * 6) * dpr,
         h: (8 + Math.random() * 10) * dpr,
-        col: CONFETTI_COLOURS[Math.floor(Math.random() * CONFETTI_COLOURS.length)],
+        col: palette[Math.floor(Math.random() * palette.length)],
         shape: Math.random() < 0.25 ? 1 : 0,
       });
     }

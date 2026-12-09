@@ -1,5 +1,7 @@
 import { Piece, HERO_NAMES } from "@/lib/chess-engine";
 import { motion } from "framer-motion";
+import { isChristmasSeason } from "@/lib/season";
+import { SantaHat } from "@/components/ChristmasTheme";
 
 interface PieceIconProps {
   piece: Piece;
@@ -444,6 +446,14 @@ function TypeBadge({ type, isWhite }: { type: string; isWhite: boolean }) {
   );
 }
 
+const XMAS = typeof window !== "undefined" && isChristmasSeason();
+
+// Santa hat perched on the top-right corner of a piece at Christmas.
+function PieceHat() {
+  if (!XMAS) return null;
+  return <SantaHat className="absolute -top-[16%] -right-[10%] w-[52%] h-[40%] rotate-[18deg] z-20 pointer-events-none drop-shadow" />;
+}
+
 export function PieceIcon({ piece, className, desaturated, pieceStyle }: PieceIconProps) {
   if (!piece || !piece.type || !piece.color) return null;
   const isWhite = piece.color === 'w';
@@ -466,6 +476,7 @@ export function PieceIcon({ piece, className, desaturated, pieceStyle }: PieceIc
           <img src={drawn} alt="" draggable={false} className="w-full h-full object-contain" />
         </div>
         <TypeBadge type={piece.type} isWhite={isWhite} />
+        <PieceHat />
       </motion.div>
     );
   }
@@ -519,6 +530,7 @@ export function PieceIcon({ piece, className, desaturated, pieceStyle }: PieceIc
         </div>
       </div>
       <TypeBadge type={piece.type} isWhite={isWhite} />
+      <PieceHat />
     </motion.div>
   );
 }
