@@ -1,40 +1,36 @@
 import { useCreateGame } from "@/hooks/use-game";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
+import { Shield, Skull, Zap, LogOut, Star } from "lucide-react";
 import {
-  Shield,
-  Skull,
-  Zap,
-  Bot,
-  Users,
-  Swords,
-  Trophy,
-  ShoppingBag,
-  Globe,
-  LogOut,
-  BookOpen,
-  Palette,
-  Store,
-  Star,
-  Triangle,
-  Hammer,
-} from "lucide-react";
+  ComputerIcon,
+  SmashIcon,
+  OnlineIcon,
+  TwoPlayersIcon,
+  ThreePlayerIcon,
+  CustomArmyIcon,
+  StudioIcon,
+  MarketIcon,
+  ShopIcon,
+  TrophyIcon,
+  HowToPlayIcon,
+} from "@/components/HomeIcons";
 import { useAuth } from "@/hooks/use-auth";
 import { useState, type ReactNode } from "react";
 import { GameMode } from "@shared/schema";
 
 type Accent = "blue" | "green" | "purple" | "yellow" | "orange" | "pink" | "emerald" | "red" | "sky";
 
-const ACCENTS: Record<Accent, { icon: string; ring: string; text: string }> = {
-  blue: { icon: "from-blue-500 to-blue-700", ring: "hover:border-blue-400/70", text: "text-blue-300" },
-  green: { icon: "from-green-500 to-green-700", ring: "hover:border-green-400/70", text: "text-green-300" },
-  purple: { icon: "from-purple-500 to-purple-700", ring: "hover:border-purple-400/70", text: "text-purple-300" },
-  yellow: { icon: "from-yellow-400 to-amber-600", ring: "hover:border-yellow-400/70", text: "text-yellow-300" },
-  orange: { icon: "from-orange-500 to-orange-700", ring: "hover:border-orange-400/70", text: "text-orange-300" },
-  pink: { icon: "from-pink-500 to-pink-700", ring: "hover:border-pink-400/70", text: "text-pink-300" },
-  emerald: { icon: "from-emerald-500 to-emerald-700", ring: "hover:border-emerald-400/70", text: "text-emerald-300" },
-  red: { icon: "from-red-500 to-red-700", ring: "hover:border-red-400/70", text: "text-red-300" },
-  sky: { icon: "from-sky-500 to-sky-700", ring: "hover:border-sky-400/70", text: "text-sky-300" },
+const ACCENTS: Record<Accent, { icon: string; ring: string; text: string; glow: string }> = {
+  blue: { icon: "from-blue-500 to-blue-700", ring: "hover:border-blue-400/70", text: "text-blue-300", glow: "rgba(59,130,246,0.45)" },
+  green: { icon: "from-green-500 to-green-700", ring: "hover:border-green-400/70", text: "text-green-300", glow: "rgba(34,197,94,0.45)" },
+  purple: { icon: "from-purple-500 to-purple-700", ring: "hover:border-purple-400/70", text: "text-purple-300", glow: "rgba(168,85,247,0.45)" },
+  yellow: { icon: "from-yellow-400 to-amber-600", ring: "hover:border-yellow-400/70", text: "text-yellow-300", glow: "rgba(234,179,8,0.45)" },
+  orange: { icon: "from-orange-500 to-orange-700", ring: "hover:border-orange-400/70", text: "text-orange-300", glow: "rgba(249,115,22,0.45)" },
+  pink: { icon: "from-pink-500 to-pink-700", ring: "hover:border-pink-400/70", text: "text-pink-300", glow: "rgba(236,72,153,0.45)" },
+  emerald: { icon: "from-emerald-500 to-emerald-700", ring: "hover:border-emerald-400/70", text: "text-emerald-300", glow: "rgba(16,185,129,0.45)" },
+  red: { icon: "from-red-500 to-red-700", ring: "hover:border-red-400/70", text: "text-red-300", glow: "rgba(239,68,68,0.45)" },
+  sky: { icon: "from-sky-500 to-sky-700", ring: "hover:border-sky-400/70", text: "text-sky-300", glow: "rgba(14,165,233,0.45)" },
 };
 
 function Tile({
@@ -48,7 +44,7 @@ function Tile({
   testId,
   children,
 }: {
-  icon: typeof Bot;
+  icon: (props: { className?: string }) => ReactNode;
   title: string;
   description: string;
   accent: Accent;
@@ -75,8 +71,16 @@ function Tile({
       }`}
       data-testid={testId}
     >
-      <div className={`shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br ${a.icon} flex items-center justify-center shadow-lg`}>
-        {busy ? <Zap className="w-8 h-8 md:w-10 md:h-10 text-white animate-spin" /> : <Icon className="w-8 h-8 md:w-10 md:h-10 text-white" />}
+      <div
+        className="relative shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-zinc-800 ring-1 ring-white/10 p-1.5 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
+        style={{ boxShadow: `0 0 18px ${a.glow}` }}
+      >
+        <Icon className="w-full h-full" />
+        {busy && (
+          <div className="absolute inset-0 rounded-2xl bg-black/60 flex items-center justify-center">
+            <Zap className="w-8 h-8 text-yellow-300 animate-spin" />
+          </div>
+        )}
       </div>
       <div className="min-w-0 flex-1">
         <div className="font-black text-xl md:text-2xl leading-tight">{title}</div>
@@ -176,7 +180,7 @@ export default function Home() {
         {/* PLAY */}
         <Section title="Play" hint="Win 300 XP · Draw 150 XP">
           <div className="grid md:grid-cols-2 gap-4">
-            <Tile icon={Bot} title="Vs Computer" description="Practise against the AI. Choose how tough:" accent="green" testId="tile-ai">
+            <Tile icon={ComputerIcon} title="Vs Computer" description="Practise against the AI. Choose how tough:" accent="green" testId="tile-ai">
               <div className="flex gap-2 mt-3">
                 {AI_LEVELS.map((l) => (
                   <button
@@ -192,7 +196,7 @@ export default function Home() {
               </div>
             </Tile>
             <Tile
-              icon={Swords}
+              icon={SmashIcon}
               title="Harri Smash"
               description="Take on the champion at full strength"
               accent="purple"
@@ -201,7 +205,7 @@ export default function Home() {
               testId="mode-harri_smash"
             />
             <Tile
-              icon={Globe}
+              icon={OnlineIcon}
               title="Online Match"
               description="Play a random opponent on another device"
               accent="emerald"
@@ -209,7 +213,7 @@ export default function Home() {
               testId="button-play-online"
             />
             <Tile
-              icon={Users}
+              icon={TwoPlayersIcon}
               title="Two Players"
               description="Take turns on this device"
               accent="blue"
@@ -218,7 +222,7 @@ export default function Home() {
               testId="mode-local"
             />
             <Tile
-              icon={Triangle}
+              icon={ThreePlayerIcon}
               title="3-Player Battle"
               description="Heroes vs X-Men vs Villains on a 6-sided board"
               accent="yellow"
@@ -226,7 +230,7 @@ export default function Home() {
               testId="button-three-player"
             />
             <Tile
-              icon={Hammer}
+              icon={CustomArmyIcon}
               title="Custom Army"
               description="Pick your own 16 pieces, then fight"
               accent="orange"
@@ -239,17 +243,17 @@ export default function Home() {
         {/* CREATE & COLLECT */}
         <Section title="Create & Collect">
           <div className="grid md:grid-cols-3 gap-4">
-            <Tile icon={Palette} title="Piece Studio" description="Draw your own pieces" accent="pink" href="/piece-studio" testId="button-piece-studio" />
-            <Tile icon={Store} title="Artist Market" description="Buy and sell piece packs" accent="emerald" href="/market" testId="button-artist-market" />
-            <Tile icon={ShoppingBag} title="Shop" description="Boards and piece styles" accent="purple" href="/shop" testId="button-shop" />
+            <Tile icon={StudioIcon} title="Piece Studio" description="Draw your own pieces" accent="pink" href="/piece-studio" testId="button-piece-studio" />
+            <Tile icon={MarketIcon} title="Artist Market" description="Buy and sell piece packs" accent="emerald" href="/market" testId="button-artist-market" />
+            <Tile icon={ShopIcon} title="Shop" description="Boards and piece styles" accent="purple" href="/shop" testId="button-shop" />
           </div>
         </Section>
 
         {/* MORE */}
         <Section title="More">
           <div className="grid sm:grid-cols-2 gap-4">
-            <Tile icon={Trophy} title="Leaderboard" description="Top players and XP" accent="yellow" href="/leaderboard" testId="button-leaderboard" />
-            <Tile icon={BookOpen} title="How to Play" description="Learn the moves" accent="sky" href="/tutorial" testId="button-tutorial" />
+            <Tile icon={TrophyIcon} title="Leaderboard" description="Top players and XP" accent="yellow" href="/leaderboard" testId="button-leaderboard" />
+            <Tile icon={HowToPlayIcon} title="How to Play" description="Learn the moves" accent="sky" href="/tutorial" testId="button-tutorial" />
           </div>
         </Section>
       </div>
