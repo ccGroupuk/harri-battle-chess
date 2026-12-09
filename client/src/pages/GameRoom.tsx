@@ -17,6 +17,7 @@ import { GameMode, LeaderboardEntry, PlayerPurchase, ShopItem } from "@shared/sc
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useClaimXp } from "@/hooks/use-xp";
+import { celebrateWin, mournLoss } from "@/lib/celebrate";
 
 export default function GameRoom() {
   const [, params] = useRoute("/game/:id");
@@ -154,6 +155,24 @@ export default function GameRoom() {
       claimXp.mutate({ kind: "game", gameId: game.id });
     }
   }, [game?.isGameOver, game?.winner, game?.id, user?.id]);
+
+  // Confetti + party horn when you win, "womp womp womp" when you lose.
+  // Only when the game ends while you're watching, not when reopening a finished game.
+  const endFxRef = useRef<{ gameId?: number; wasOver?: boolean }>({});
+  useEffect(() => {
+    if (!game) return;
+    const r = endFxRef.current;
+    if (r.gameId !== game.id) {
+      endFxRef.current = { gameId: game.id, wasOver: !!game.isGameOver };
+      return;
+    }
+    if (game.isGameOver && !r.wasOver) {
+      const twoHumans = gameMode === 'local' || gameMode === 'custom';
+      if (game.winner === 'w' || (twoHumans && game.winner === 'b')) celebrateWin();
+      else if (game.winner === 'b') mournLoss();
+    }
+    r.wasOver = !!game.isGameOver;
+  }, [game?.id, game?.isGameOver, game?.winner]);
 
   const executeMove = useCallback((newBoard: BoardState, nextTurn: 'w' | 'b') => {
     if (!gameId) return;

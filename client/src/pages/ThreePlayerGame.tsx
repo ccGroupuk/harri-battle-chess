@@ -5,6 +5,7 @@ import { PieceIcon } from "@/components/PieceIcon";
 import { useMyDrawings, imagesForSide, type DrawnImages } from "@/hooks/use-drawings";
 import { useAuth } from "@/hooks/use-auth";
 import { useClaimXp, newBattleId } from "@/hooks/use-xp";
+import { celebrateWin, mournLoss } from "@/lib/celebrate";
 import { ArrowLeft, RotateCcw, Undo2, Crown, Skull } from "lucide-react";
 import {
   type TPState,
@@ -131,6 +132,19 @@ export default function ThreePlayerGame() {
     setHistory((h) => h.slice(0, -1));
     setSelected(null);
   };
+
+  // Confetti + horn if you win the battle; "womp womp womp" when you're knocked out.
+  const fxFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (fxFor.current === battleId.current) return;
+    if (state.winner === HUMAN) {
+      fxFor.current = battleId.current;
+      celebrateWin();
+    } else if (!state.alive[HUMAN]) {
+      fxFor.current = battleId.current;
+      mournLoss();
+    }
+  }, [state.winner, state.alive[HUMAN]]);
 
   const restart = () => {
     battleId.current = newBattleId();

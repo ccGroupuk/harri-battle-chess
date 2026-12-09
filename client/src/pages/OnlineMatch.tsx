@@ -19,6 +19,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useClaimXp } from "@/hooks/use-xp";
+import { celebrateWin, mournLoss } from "@/lib/celebrate";
 
 type MatchPhase = "idle" | "seeking" | "matched" | "playing" | "ended";
 
@@ -72,6 +73,8 @@ export default function OnlineMatch() {
     if (phase === "ended" && gameResult && gameInfo && !xpAwardedRef.current) {
       xpAwardedRef.current = true;
       claimXp.mutate({ kind: "online", gameId: gameInfo.gameId });
+      if (gameResult.winner && gameResult.winner === gameInfo.myColor) celebrateWin();
+      else if (gameResult.winner) mournLoss();
     }
   }, [phase, gameResult, gameInfo]);
 
