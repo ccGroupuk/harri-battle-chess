@@ -8,16 +8,6 @@ interface PieceIconProps {
   pieceStyle?: { textureUrl?: string; useClassicSvg?: boolean; drawnImages?: Partial<Record<string, string>> };
 }
 
-const PIECE_LETTERS: Record<string, string> = {
-  king: 'K',
-  queen: 'Q',
-  bishop: 'B',
-  knight: 'N',
-  rook: 'R',
-  pawn: 'P',
-  copycat: 'C',
-};
-
 function CaptainAmericaSVG() {
   return (
     <svg viewBox="0 0 100 100" className="w-full h-full">
@@ -365,6 +355,95 @@ const VILLAIN_SVGS: Record<string, () => JSX.Element> = {
   copycat: TaskmasterSVG,
 };
 
+// Bold, solid chess-piece shapes on a 24x24 grid, readable even at ~16px.
+export function PieceTypeGlyph({ type, fill = "#111827" }: { type: string; fill?: string }) {
+  const base = <rect x="5.5" y="18.6" width="13" height="3" rx="1" fill={fill} />;
+  let body;
+  switch (type) {
+    case "king":
+      body = (
+        <>
+          <rect x="11.1" y="1.8" width="1.8" height="7.4" rx="0.5" fill={fill} />
+          <rect x="8.9" y="3.7" width="6.2" height="1.8" rx="0.5" fill={fill} />
+          <path d="M7 18.6 C7.2 15 5.6 12.6 7.6 10.8 C9.2 9.5 11 10.4 12 11.6 C13 10.4 14.8 9.5 16.4 10.8 C18.4 12.6 16.8 15 17 18.6 Z" fill={fill} />
+        </>
+      );
+      break;
+    case "queen":
+      body = (
+        <>
+          <path d="M6.4 18.6 L4.6 8.4 L8.6 12.4 L12 5.6 L15.4 12.4 L19.4 8.4 L17.6 18.6 Z" fill={fill} />
+          <circle cx="4.6" cy="7.2" r="1.6" fill={fill} />
+          <circle cx="12" cy="4.4" r="1.6" fill={fill} />
+          <circle cx="19.4" cy="7.2" r="1.6" fill={fill} />
+        </>
+      );
+      break;
+    case "rook":
+      body = (
+        <path d="M7.2 18.6 L8 11.4 H6.4 V4.6 H8.9 V6.8 H10.8 V4.6 H13.2 V6.8 H15.1 V4.6 H17.6 V11.4 H16 L16.8 18.6 Z" fill={fill} />
+      );
+      break;
+    case "bishop":
+      body = (
+        <>
+          <circle cx="12" cy="2.9" r="1.5" fill={fill} />
+          <path d="M12 4.2 C9 7 7.4 9.6 7.4 12 C7.4 14 8.8 15.4 10.4 15.4 L9 18.6 H15 L13.6 15.4 C15.2 15.4 16.6 14 16.6 12 C16.6 9.6 15 7 12 4.2 Z" fill={fill} />
+          <path d="M13.8 7.6 L11 11" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
+        </>
+      );
+      break;
+    case "knight":
+      body = (
+        <>
+          <path d="M7.4 18.6 C8 15.8 10.4 13.6 10.4 11 L8.2 12.4 C6.8 13 5.4 12.4 5.4 11 C5.4 9.6 6.6 7.4 8 6 L10 5 L10.6 3 C14 3 16.6 5.4 17.2 8.8 C17.8 12 16.6 15 16.6 18.6 Z" fill={fill} />
+          <circle cx="10.6" cy="6.9" r="0.9" fill="#ffffff" />
+        </>
+      );
+      break;
+    case "copycat":
+      body = (
+        <>
+          <path d="M8.4 6.6 L8.6 1.8 L11.2 4.4 Z M15.6 6.6 L15.4 1.8 L12.8 4.4 Z" fill={fill} />
+          <circle cx="12" cy="7" r="4" fill={fill} />
+          <path d="M8.4 18.6 C8.8 15.2 10.4 12.8 10.4 11 H13.6 C13.6 12.8 15.2 15.2 15.6 18.6 Z" fill={fill} />
+          <circle cx="10.6" cy="6.8" r="0.8" fill="#ffffff" />
+          <circle cx="13.4" cy="6.8" r="0.8" fill="#ffffff" />
+        </>
+      );
+      break;
+    default: // pawn
+      body = (
+        <>
+          <circle cx="12" cy="7" r="3.8" fill={fill} />
+          <path d="M8.4 18.6 C8.8 15.2 10.4 12.8 10.4 11 H13.6 C13.6 12.8 15.2 15.2 15.6 18.6 Z" fill={fill} />
+        </>
+      );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="w-full h-full" aria-hidden>
+      {body}
+      {base}
+    </svg>
+  );
+}
+
+// White badge in the top-left corner showing what kind of piece this is.
+function TypeBadge({ type, isWhite }: { type: string; isWhite: boolean }) {
+  return (
+    <div
+      className={`absolute -top-[4%] -left-[4%] w-[44%] h-[44%] rounded-full bg-white flex items-center justify-center z-10 shadow-[0_1px_3px_rgba(0,0,0,0.6)] ring-2 ${
+        isWhite ? "ring-blue-400" : "ring-red-500"
+      }`}
+      data-testid={`piece-type-badge-${type}`}
+    >
+      <div className="w-[76%] h-[76%]">
+        <PieceTypeGlyph type={type} />
+      </div>
+    </div>
+  );
+}
+
 export function PieceIcon({ piece, className, desaturated, pieceStyle }: PieceIconProps) {
   if (!piece || !piece.type || !piece.color) return null;
   const isWhite = piece.color === 'w';
@@ -383,9 +462,10 @@ export function PieceIcon({ piece, className, desaturated, pieceStyle }: PieceIc
         title={HERO_NAMES[piece.type]?.[piece.color] || piece.type}
         data-testid={`piece-${piece.color}-${piece.type}-drawn`}
       >
-        <div className={`w-full h-full rounded-md border ${isWhite ? 'border-blue-400/50' : 'border-red-500/50'} bg-zinc-900/60 overflow-hidden`}>
+        <div className={`w-full h-full rounded-[11%] border-[3px] ${isWhite ? 'border-blue-400 from-blue-900' : 'border-red-500 from-red-900'} bg-gradient-to-b to-zinc-950 overflow-hidden`}>
           <img src={drawn} alt="" draggable={false} className="w-full h-full object-contain" />
         </div>
+        <TypeBadge type={piece.type} isWhite={isWhite} />
       </motion.div>
     );
   }
@@ -413,14 +493,6 @@ export function PieceIcon({ piece, className, desaturated, pieceStyle }: PieceIc
     ? "drop-shadow(0 0 4px rgba(59,130,246,0.7)) drop-shadow(0 0 8px rgba(59,130,246,0.3))"
     : "drop-shadow(0 0 4px rgba(239,68,68,0.7)) drop-shadow(0 0 8px rgba(239,68,68,0.3))";
 
-  const borderColor = isWhite
-    ? "border-blue-400/50"
-    : "border-red-500/50";
-
-  const letterColor = isWhite
-    ? "text-blue-300"
-    : "text-red-300";
-
   return (
     <motion.div
       initial={{ scale: 0.8, opacity: 0 }}
@@ -430,8 +502,10 @@ export function PieceIcon({ piece, className, desaturated, pieceStyle }: PieceIc
       title={HERO_NAMES[piece.type]?.[piece.color] || piece.type}
       data-testid={`piece-${piece.color}-${piece.type}`}
     >
-      <div 
-        className={`w-full h-full rounded-md border ${borderColor} bg-zinc-900/80 flex items-center justify-center relative overflow-hidden`}
+      <div
+        className={`w-full h-full rounded-[11%] border-[3px] bg-gradient-to-b to-zinc-950 relative overflow-hidden ${
+          isWhite ? "border-blue-400 from-blue-900" : "border-red-500 from-red-900"
+        }`}
         style={pieceStyle?.textureUrl ? {
           backgroundImage: `url(${pieceStyle.textureUrl})`,
           backgroundSize: 'cover',
@@ -439,15 +513,12 @@ export function PieceIcon({ piece, className, desaturated, pieceStyle }: PieceIc
           backgroundBlendMode: 'overlay',
         } : undefined}
       >
-        <div className="w-[90%] h-[90%] opacity-90 mix-blend-screen drop-shadow-md">
+        {/* character art, nudged down-right so the type badge doesn't cover the face */}
+        <div className="absolute right-[2%] bottom-[2%] w-[82%] h-[82%] drop-shadow-md">
           <SvgComponent />
         </div>
-        <div className={`absolute bottom-0 right-0 w-5 h-5 rounded-tl-md flex items-center justify-center bg-zinc-950/90 border-l border-t ${borderColor} z-10 shadow-[-2px_-2px_4px_rgba(0,0,0,0.5)]`}>
-          <span className={`text-[11px] font-black leading-none ${letterColor}`}>
-            {PIECE_LETTERS[piece.type]}
-          </span>
-        </div>
       </div>
+      <TypeBadge type={piece.type} isWhite={isWhite} />
     </motion.div>
   );
 }
