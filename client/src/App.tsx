@@ -20,7 +20,7 @@ import PieceStudio from "@/pages/PieceStudio";
 import ArtistMarket from "@/pages/ArtistMarket";
 import Friends from "@/pages/Friends";
 import { FriendAlerts } from "@/components/FriendAlerts";
-import { ChristmasTheme } from "@/components/ChristmasTheme";
+import { HolidayTheme } from "@/components/HolidayTheme";
 
 function Router() {
   const { user, isLoading } = useAuth();
@@ -63,7 +63,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <AuthProvider>
-          <ChristmasTheme />
+          <HolidayTheme />
           <Router />
           <Toaster />
         </AuthProvider>

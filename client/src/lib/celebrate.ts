@@ -1,6 +1,6 @@
 // Win / lose effects: confetti + party horn, or a sad "womp womp womp".
 // Everything is generated in the browser (Web Audio + canvas), no files needed.
-import { isChristmasSeason } from "./season";
+import { getActiveHoliday } from "./season";
 
 let ctx: AudioContext | null = null;
 
@@ -80,7 +80,11 @@ export function playPartyHorn() {
   hornToot(ac, t, 0.35, 330, 520);
   hornToot(ac, t + 0.45, 0.7, 350, 620);
   sparkle(ac, t + 0.5);
-  if (isChristmasSeason()) jingleBells(ac, t + 1.1);
+  const extra = getActiveHoliday()?.winExtra;
+  if (extra === "bells") jingleBells(ac, t + 1.1);
+  else if (extra === "spooky") spookyOoo(ac, t + 1.1);
+  else if (extra === "crackle") fireworkCrackle(ac, t + 1.0);
+  else if (extra === "chime") sparkle(ac, t + 1.1);
 }
 
 // A little sleigh-bell jingle: bright metallic shakes.
@@ -158,8 +162,57 @@ export function playWompWomp() {
   });
 }
 
+// Halloween: a wobbly ghostly "ooOOoo".
+function spookyOoo(ac: AudioContext, t: number) {
+  const o = ac.createOscillator();
+  const vib = ac.createOscillator();
+  const vibAmt = ac.createGain();
+  const g = ac.createGain();
+  const lp = ac.createBiquadFilter();
+  o.type = "triangle";
+  o.frequency.setValueAtTime(330, t);
+  o.frequency.linearRampToValueAtTime(520, t + 0.6);
+  o.frequency.linearRampToValueAtTime(300, t + 1.6);
+  vib.frequency.value = 6;
+  vibAmt.gain.value = 14;
+  vib.connect(vibAmt).connect(o.frequency);
+  lp.type = "lowpass";
+  lp.frequency.value = 1400;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.16, t + 0.25);
+  g.gain.setValueAtTime(0.16, t + 1.2);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+  o.connect(lp).connect(g).connect(ac.destination);
+  o.start(t);
+  vib.start(t);
+  o.stop(t + 1.9);
+  vib.stop(t + 1.9);
+}
+
+// New Year / Bonfire Night: a firework whoosh, bang and crackle.
+function fireworkCrackle(ac: AudioContext, t: number) {
+  const noise = ac.createBuffer(1, Math.floor(ac.sampleRate * 1.6), ac.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    const tt = i / ac.sampleRate;
+    // whoosh (0-0.35s), bang (0.35s), then random crackles
+    const crackle = tt > 0.45 && Math.random() < 0.012 ? 1 : 0;
+    data[i] = (Math.random() * 2 - 1) * (tt < 0.35 ? tt * 0.6 : tt < 0.42 ? 1 : crackle ? 0.9 : 0.02 * Math.exp(-(tt - 0.42) * 3));
+  }
+  const src = ac.createBufferSource();
+  src.buffer = noise;
+  const bp = ac.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.setValueAtTime(800, t);
+  bp.frequency.linearRampToValueAtTime(3000, t + 0.35);
+  bp.frequency.setValueAtTime(1500, t + 0.4);
+  const g = ac.createGain();
+  g.gain.value = 0.35;
+  src.connect(bp).connect(g).connect(ac.destination);
+  src.start(t);
+}
+
 const CONFETTI_COLOURS = ["#3b82f6", "#ef4444", "#facc15", "#22c55e", "#a855f7", "#ec4899", "#ffffff", "#f97316"];
-const XMAS_COLOURS = ["#dc2626", "#16a34a", "#ffffff", "#facc15", "#ef4444", "#22c55e"];
 
 export function launchConfetti(durationMs = 4000) {
   if (typeof document === "undefined") return;
@@ -178,7 +231,7 @@ export function launchConfetti(durationMs = 4000) {
   const W = () => canvas.width;
   const H = () => canvas.height;
 
-  const palette = isChristmasSeason() ? XMAS_COLOURS : CONFETTI_COLOURS;
+  const palette = getActiveHoliday()?.confetti ?? CONFETTI_COLOURS;
   type P = { x: number; y: number; vx: number; vy: number; rot: number; vr: number; w: number; h: number; col: string; shape: number };
   const parts: P[] = [];
   const burst = (fromLeft: boolean, n: number) => {
