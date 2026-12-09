@@ -18,6 +18,7 @@ export interface OnlineGame {
   blackTime: number;
   lastMoveAt: number;
   listeners: Map<string, Response>;
+  drawOffers?: Set<"w" | "b">; // who has pressed Draw since the last move
 }
 
 const waitingQueue: OnlinePlayer[] = [];
@@ -173,6 +174,7 @@ export function makeGameMove(
 
   game.moves.push(uci);
   game.turn = game.turn === "w" ? "b" : "w";
+  game.drawOffers?.clear(); // making a move cancels any draw offer
   game.lastMoveAt = now;
 
   broadcastToGame(game, "move", {
@@ -283,4 +285,25 @@ export function getOnlineGameResult(
     status: game.status,
     winner: game.result?.winner,
   };
+}
+
+// A draw needs both players. Pressing Draw again takes your offer back.
+export function offerDraw(
+  gameId: string,
+  playerId: string,
+): { success: boolean; error?: string; drawn?: boolean } {
+  const game = activeGames.get(gameId);
+  if (!game) return { success: false, error: "Game not found" };
+  if (game.status !== "playing") return { success: false, error: "Game is over" };
+  const color = game.white.id === playerId ? "w" : game.black.id === playerId ? "b" : null;
+  if (!color) return { success: false, error: "Not in this game" };
+  if (!game.drawOffers) game.drawOffers = new Set();
+  if (game.drawOffers.has(color)) game.drawOffers.delete(color);
+  else game.drawOffers.add(color);
+  if (game.drawOffers.has("w") && game.drawOffers.has("b")) {
+    endGame(gameId, "agreed");
+    return { success: true, drawn: true };
+  }
+  broadcastToGame(game, "drawOffer", { offers: Array.from(game.drawOffers) });
+  return { success: true, drawn: false };
 }

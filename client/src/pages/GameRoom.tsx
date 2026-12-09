@@ -6,7 +6,7 @@ import { GameBoard, DEFAULT_THEME } from "@/components/GameBoard";
 import { useMyDrawings, imagesForSide, withDrawings } from "@/hooks/use-drawings";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, RefreshCw, Trophy, Bot, User, Swords, Star, Undo2 } from "lucide-react";
+import { ArrowLeft, RefreshCw, Trophy, Bot, User, Swords, Star, Undo2, Flag, Handshake } from "lucide-react";
 import { Link } from "wouter";
 import { getGameStatus, BoardState, PieceType, isInCheck, CastlingRights, INITIAL_CASTLING_RIGHTS, updateCastlingRights, applyMove } from "@/lib/chess-engine";
 import { getAIMove, Difficulty } from "@/lib/chess-ai";
@@ -192,6 +192,7 @@ export default function GameRoom() {
   }, [gameId, updateGameMutation, castlingRights]);
 
   const handleMove = (newBoard: BoardState, nextTurn: 'w' | 'b', capturedPieceType?: string) => {
+    setDrawAgree({ w: false, b: false });
     // Remember the position before this move so it can be taken back
     if (localBoard) {
       setHistory(prev => [...prev, snapshot(localBoard, localTurn, castlingRights)]);
@@ -219,6 +220,8 @@ export default function GameRoom() {
     setLocalTurn(restore.turn);
     setCastlingRights(restore.castlingRights);
     xpAwardedRef.current = false;
+    setEndReason(null);
+    setDrawAgree({ w: false, b: false });
 
     updateGameMutation.mutate({
       id: parseInt(gameId),
@@ -230,6 +233,66 @@ export default function GameRoom() {
   }, [gameId, history, isAIGame, updateGameMutation]);
 
   const canUndo = history.length > 0 && !isAIThinking && !game?.isGameOver;
+
+  // ---- Give up and draw ----
+  // How the game ended when it wasn't checkmate/stalemate (only known this session).
+  const [endReason, setEndReason] = useState<null | 'resign-w' | 'resign-b' | 'agreed'>(null);
+  // Who has pressed Draw since the last move. A draw needs both sides.
+  const [drawAgree, setDrawAgree] = useState<{ w: boolean; b: boolean }>({ w: false, b: false });
+  const [drawNote, setDrawNote] = useState<string | null>(null);
+  const twoHumanGame = gameMode === 'local' || gameMode === 'custom';
+  const gameLive = !!game && !game.isGameOver && !endReason;
+  const canUseEndButtons = gameLive && !isAIThinking;
+
+  const finishGame = (winner: 'w' | 'b' | 'draw', reason: 'resign-w' | 'resign-b' | 'agreed') => {
+    if (!gameId || !localBoard) return;
+    setEndReason(reason);
+    setDrawAgree({ w: false, b: false });
+    updateGameMutation.mutate({
+      id: parseInt(gameId),
+      board: localBoard,
+      turn: localTurn,
+      isGameOver: true,
+      winner,
+    });
+  };
+
+  // In computer games you are White; in two-player games the side to move gives up.
+  const handleGiveUp = () => {
+    if (!canUseEndButtons) return;
+    const loser: 'w' | 'b' = twoHumanGame ? localTurn : 'w';
+    finishGame(loser === 'w' ? 'b' : 'w', loser === 'w' ? 'resign-w' : 'resign-b');
+  };
+
+  // Material count from one side's point of view (positive = that side is ahead).
+  const materialFor = (side: 'w' | 'b') => {
+    const V: Record<string, number> = { pawn: 1, knight: 3, bishop: 3, copycat: 3, rook: 5, queen: 9, king: 0 };
+    let total = 0;
+    for (const row of localBoard || []) for (const p of row) if (p) total += (p.color === side ? 1 : -1) * (V[p.type] ?? 0);
+    return total;
+  };
+
+  const handleDraw = (side: 'w' | 'b') => {
+    if (!canUseEndButtons) return;
+    if (!twoHumanGame) {
+      // The computer only agrees to a draw when it's losing (3+ points of material behind).
+      if (materialFor('b') <= -3) {
+        setDrawNote(isHarriSmash ? "Harri grumbles... and agrees to a draw." : "The computer agrees to a draw.");
+        finishGame('draw', 'agreed');
+      } else {
+        setDrawNote(isHarriSmash ? "Harri says NO! He thinks he can still win." : "The computer says no - it thinks it can still win.");
+        setTimeout(() => setDrawNote(null), 3500);
+      }
+      return;
+    }
+    const next = { ...drawAgree, [side]: !drawAgree[side] };
+    if (next.w && next.b) {
+      setDrawNote("Both players agreed - it's a draw.");
+      finishGame('draw', 'agreed');
+    } else {
+      setDrawAgree(next);
+    }
+  };
 
   useEffect(() => {
     if (!localBoard || game?.isGameOver) return;
@@ -319,7 +382,7 @@ export default function GameRoom() {
   const isWhiteTurn = localTurn === 'w';
   // In local mode, both players can move on their turn
   // In AI mode, only white (player) can move
-  const playerCanMove = !game.isGameOver && !isAIThinking && (gameMode === 'local' || gameMode === 'custom' || isWhiteTurn);
+  const playerCanMove = !game.isGameOver && !endReason && !isAIThinking && (gameMode === 'local' || gameMode === 'custom' || isWhiteTurn);
   
   // Check current game status for display
   const currentStatus = localBoard ? getGameStatus(localBoard, localTurn) : { status: 'playing' as const };
@@ -455,11 +518,19 @@ export default function GameRoom() {
               <div className="mt-6 p-4 bg-accent/20 border border-accent/50 rounded-xl text-center animate-in zoom-in">
                 <Trophy className="w-10 h-10 text-accent mx-auto mb-2" />
                 <h3 className="text-xl font-comic text-accent mb-1">
-                  {currentStatus.status === 'stalemate' ? 'STALEMATE' : 'CHECKMATE!'}
+                  {endReason === 'agreed' || (game.winner === 'draw' && currentStatus.status !== 'stalemate')
+                    ? 'DRAW AGREED'
+                    : endReason === 'resign-w' || endReason === 'resign-b'
+                      ? 'GAVE UP'
+                      : currentStatus.status === 'stalemate' ? 'STALEMATE' : currentStatus.status === 'checkmate' ? 'CHECKMATE!' : 'GAME OVER'}
                 </h3>
                 <p className="font-tech text-base">
-                  {currentStatus.status === 'stalemate'
+                  {game.winner === 'draw' || currentStatus.status === 'stalemate'
                     ? "It's a draw!"
+                    : endReason === 'resign-w'
+                      ? (twoHumanGame ? "Heroes gave up - Villains win!" : "You gave up.")
+                    : endReason === 'resign-b'
+                      ? "Villains gave up - Heroes win!"
                     : game.winner === 'w' 
                       ? "HEROES WIN!" 
                       : isHarriSmash 
@@ -521,6 +592,61 @@ export default function GameRoom() {
             <Undo2 className="w-4 h-4" />
             Undo Last Go
           </Button>
+
+          {/* Give up and draw */}
+          {gameLive && (
+            <div className="mt-3 w-full max-w-md space-y-2" data-testid="end-game-controls">
+              <div className="flex flex-wrap gap-2 justify-center">
+                <Button
+                  onClick={handleGiveUp}
+                  disabled={!canUseEndButtons}
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 font-tech border-red-500/60 text-red-400 hover:bg-red-500/10"
+                  data-testid="button-give-up"
+                >
+                  <Flag className="w-4 h-4" />
+                  {twoHumanGame ? `${localTurn === 'w' ? 'Heroes' : 'Villains'} give up` : 'Give up'}
+                </Button>
+                {twoHumanGame ? (
+                  (['w', 'b'] as const).map((side) => (
+                    <Button
+                      key={side}
+                      onClick={() => handleDraw(side)}
+                      disabled={!canUseEndButtons}
+                      variant={drawAgree[side] ? 'default' : 'outline'}
+                      size="sm"
+                      className={`gap-2 font-tech ${side === 'w' ? 'border-blue-400/60' : 'border-red-400/60'} ${drawAgree[side] ? (side === 'w' ? 'bg-blue-600' : 'bg-red-700') : ''}`}
+                      data-testid={`button-draw-${side}`}
+                    >
+                      <Handshake className="w-4 h-4" />
+                      {side === 'w' ? 'Heroes' : 'Villains'}: {drawAgree[side] ? 'agreed ✓' : 'Draw?'}
+                    </Button>
+                  ))
+                ) : (
+                  <Button
+                    onClick={() => handleDraw('w')}
+                    disabled={!canUseEndButtons}
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 font-tech border-yellow-400/60 text-yellow-300 hover:bg-yellow-400/10"
+                    data-testid="button-offer-draw"
+                  >
+                    <Handshake className="w-4 h-4" />
+                    Offer draw
+                  </Button>
+                )}
+              </div>
+              {twoHumanGame && (drawAgree.w || drawAgree.b) && (
+                <p className="text-xs text-center text-yellow-300" data-testid="text-draw-waiting">
+                  {drawAgree.w ? 'Heroes' : 'Villains'} want a draw. {drawAgree.w ? 'Villains' : 'Heroes'}: press Draw to agree, or just play on.
+                </p>
+              )}
+            </div>
+          )}
+          {drawNote && (
+            <p className="mt-2 text-sm text-center text-yellow-300 font-tech" data-testid="text-draw-note">{drawNote}</p>
+          )}
         </div>
 
         {/* Right Panel: Captured Pieces & Legend */}

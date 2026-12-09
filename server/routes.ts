@@ -9,7 +9,7 @@ import { registerDrawingRoutes } from "./drawings";
 import { registerPackRoutes, isAdmin } from "./packs";
 import { registerXpRoutes } from "./xp";
 import {
-  joinQueue, cancelQueue, makeGameMove, resignGame as resignOnlineGame,
+  joinQueue, cancelQueue, makeGameMove, resignGame as resignOnlineGame, offerDraw,
   reportCheckmate, reportDraw, reconnectToGame
 } from "./online-matchmaking";
 
@@ -287,6 +287,16 @@ export async function registerRoutes(
     }
     resignOnlineGame(gameId, playerId);
     res.json({ ok: true });
+  });
+
+  app.post("/api/online/offer-draw", (req, res) => {
+    const { gameId, playerId } = req.body;
+    if (!gameId || !playerId) {
+      return res.status(400).json({ message: "gameId and playerId required" });
+    }
+    const result = offerDraw(gameId, playerId);
+    if (!result.success) return res.status(400).json({ message: result.error });
+    res.json(result);
   });
 
   app.post("/api/online/checkmate", (req, res) => {

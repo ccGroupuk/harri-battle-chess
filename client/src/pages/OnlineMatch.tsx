@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   ArrowLeft, Globe, Search, Swords, Clock,
-  User, RefreshCw, Flag
+  User, RefreshCw, Flag, Handshake
 } from "lucide-react";
 import { GameBoard, MoveInfo, DEFAULT_THEME } from "@/components/GameBoard";
 import { useMyDrawings, usePlayerDrawings, imagesForSide, withDrawings } from "@/hooks/use-drawings";
@@ -58,6 +58,8 @@ export default function OnlineMatch() {
   const [gameInfo, setGameInfo] = useState<GameInfo | null>(null);
   const [clocks, setClocks] = useState<ClockState>({ white: 300000, black: 300000 });
   const [gameResult, setGameResult] = useState<{ reason: string; winner?: string } | null>(null);
+  // Who has pressed Draw since the last move (a draw needs both players)
+  const [drawOffers, setDrawOffers] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
 
@@ -269,8 +271,14 @@ export default function OnlineMatch() {
       setTimeout(() => setShowConfetti(false), 3000);
     });
 
+    es.addEventListener("drawOffer", (e) => {
+      const data = JSON.parse(e.data);
+      setDrawOffers(Array.isArray(data.offers) ? data.offers : []);
+    });
+
     es.addEventListener("move", (e) => {
       const data = JSON.parse(e.data);
+      setDrawOffers([]);
       const { board: newBoard, turn: newTurn } = applyMovesToBoard(data.moves);
       setBoard(newBoard);
       setTurn(newTurn);
@@ -327,6 +335,15 @@ export default function OnlineMatch() {
     });
   };
 
+  const handleOfferDraw = async () => {
+    if (!gameInfo) return;
+    await fetch("/api/online/offer-draw", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ gameId: gameInfo.gameId, playerId: playerId.current }),
+    });
+  };
+
   const handleRawMove = async (move: MoveInfo) => {
     if (!gameInfo || phase !== "playing") return;
     if (turn !== gameInfo.myColor) return;
@@ -364,6 +381,7 @@ export default function OnlineMatch() {
     setBoard(INITIAL_BOARD);
     setTurn("w");
     setGameInfo(null);
+    setDrawOffers([]);
     xpAwardedRef.current = false;
   };
 
@@ -409,11 +427,12 @@ export default function OnlineMatch() {
     if (reason === "checkmate")
       return iWon ? "You Win by Checkmate!" : "You Lost by Checkmate";
     if (reason === "resign")
-      return iWon ? "Opponent Resigned - You Win!" : "You Resigned";
+      return iWon ? "Opponent Gave Up - You Win!" : "You Gave Up";
     if (reason === "timeout")
       return iWon ? "Opponent Timed Out - You Win!" : "You Timed Out";
     if (reason === "stalemate") return "Stalemate - Draw!";
     if (reason === "draw") return "Draw!";
+    if (reason === "agreed") return "Draw Agreed!";
     if (reason === "aborted") return "Game Aborted";
     return `Game Over (${reason})`;
   };
@@ -615,16 +634,47 @@ export default function OnlineMatch() {
                   )}
                 </div>
 
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleResign}
-                  data-testid="button-resign"
-                  className="w-full border-destructive/50 text-destructive hover:bg-destructive/10"
-                >
-                  <Flag className="w-4 h-4 mr-2" />
-                  Resign
-                </Button>
+                {(() => {
+                  const mine = gameInfo?.myColor === "b" ? "b" : "w";
+                  const iOffered = drawOffers.includes(mine);
+                  const theyOffered = drawOffers.some((c) => c !== mine);
+                  return (
+                    <div className="space-y-2">
+                      {theyOffered && !iOffered && (
+                        <p className="text-xs text-center text-yellow-300 font-bold" data-testid="text-opponent-offers-draw">
+                          Your opponent wants a draw. Press Draw to agree, or just keep playing.
+                        </p>
+                      )}
+                      {iOffered && (
+                        <p className="text-xs text-center text-muted-foreground" data-testid="text-draw-offered">
+                          Draw offered - waiting for your opponent to press Draw too.
+                        </p>
+                      )}
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleResign}
+                          data-testid="button-resign"
+                          className="border-destructive/50 text-destructive hover:bg-destructive/10"
+                        >
+                          <Flag className="w-4 h-4 mr-2" />
+                          Give up
+                        </Button>
+                        <Button
+                          variant={iOffered ? "default" : "outline"}
+                          size="sm"
+                          onClick={handleOfferDraw}
+                          data-testid="button-offer-draw"
+                          className={iOffered ? "bg-yellow-500 text-black hover:bg-yellow-400" : theyOffered ? "border-yellow-400 text-yellow-300 animate-pulse" : "border-yellow-400/50 text-yellow-300"}
+                        >
+                          <Handshake className="w-4 h-4 mr-2" />
+                          {iOffered ? "Draw offered ✓" : theyOffered ? "Accept draw" : "Draw"}
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 

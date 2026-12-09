@@ -391,6 +391,21 @@ export function makeMove(prev: TPState, m: TPMove): TPState {
 
 export const DRAW_AFTER_QUIET_MOVES = 150;
 
+// A player gives up: their pieces leave the board and play moves on.
+export function giveUp(prev: TPState, color: TPColor): TPState {
+  if (!prev.alive[color] || prev.winner !== null || prev.drawn) return prev;
+  const state: TPState = {
+    ...prev,
+    board: prev.board.slice(),
+    alive: [...prev.alive] as [boolean, boolean, boolean],
+    log: [...prev.log],
+  };
+  eliminate(state, color, "gave up");
+  checkWinner(state);
+  if (state.winner === null && state.turn === color) advanceTurn(state);
+  return state;
+}
+
 const BACK: TPPieceType[] = ["rook", "knight", "bishop", "queen", "king", "bishop", "knight", "rook"];
 
 export function initialState(): TPState {

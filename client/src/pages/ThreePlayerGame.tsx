@@ -6,7 +6,7 @@ import { useMyDrawings, imagesForSide, type DrawnImages } from "@/hooks/use-draw
 import { useAuth } from "@/hooks/use-auth";
 import { useClaimXp, newBattleId } from "@/hooks/use-xp";
 import { celebrateWin, mournLoss } from "@/lib/celebrate";
-import { ArrowLeft, RotateCcw, Undo2, Crown, Skull } from "lucide-react";
+import { ArrowLeft, RotateCcw, Undo2, Crown, Skull, Flag } from "lucide-react";
 import {
   type TPState,
   type TPColor,
@@ -23,6 +23,7 @@ import {
   isLightCell,
   inCheck,
   findKing,
+  giveUp,
 } from "@/lib/three-player-engine";
 
 const SIZE = 600;
@@ -301,7 +302,20 @@ export default function ThreePlayerGame() {
               >
                 <Undo2 className="w-4 h-4 mr-1" /> Undo Last Go
               </Button>
-              <Button variant="outline" className="flex-1" onClick={restart} data-testid="button-tp-restart">
+              <Button
+                variant="outline"
+                className="flex-1 border-red-500/60 text-red-400 hover:bg-red-500/10"
+                onClick={() => {
+                  setHistory((h) => [...h, state]);
+                  setSelected(null);
+                  setState(giveUp(state, HUMAN));
+                }}
+                disabled={over || !state.alive[HUMAN]}
+                data-testid="button-tp-give-up"
+              >
+                <Flag className="w-4 h-4 mr-1" /> Give up
+              </Button>
+                            <Button variant="outline" className="flex-1" onClick={restart} data-testid="button-tp-restart">
                 <RotateCcw className="w-4 h-4 mr-1" /> New Battle
               </Button>
             </div>
