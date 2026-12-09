@@ -20,6 +20,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useClaimXp } from "@/hooks/use-xp";
 import { celebrateWin, mournLoss } from "@/lib/celebrate";
+import { useAuth } from "@/hooks/use-auth";
 
 type MatchPhase = "idle" | "seeking" | "matched" | "playing" | "ended";
 
@@ -65,6 +66,14 @@ export default function OnlineMatch() {
 
   const eventSourceRef = useRef<EventSource | null>(null);
   const playerId = useRef(generatePlayerId());
+  // Online you always play under your account name
+  const { user: authUser } = useAuth();
+  useEffect(() => {
+    if (authUser?.name) {
+      setUsername(authUser.name);
+      setUsernameInput(authUser.name);
+    }
+  }, [authUser?.name]);
   const currentPlayerId = localStorage.getItem("currentPlayerId");
   const xpAwardedRef = useRef(false);
 
@@ -256,6 +265,26 @@ export default function OnlineMatch() {
       `/api/online/join?username=${encodeURIComponent(name)}&playerId=${playerId.current}`
     );
     eventSourceRef.current = es;
+    wireEvents(es);
+  };
+
+  // Shared by random matchmaking and friend challenges.
+  const wireEvents = (es: EventSource) => {
+    // Friend matches: joining the game the server set up for you and your friend
+    es.addEventListener("reconnected", (e) => {
+      const data = JSON.parse(e.data);
+      setGameInfo({
+        gameId: data.gameId,
+        myColor: data.myColor,
+        opponentName: data.myColor === "w" ? data.black.username : data.white.username,
+      });
+      const { board: b, turn: t } = applyMovesToBoard(data.moves || "");
+      setBoard(b);
+      setTurn(t);
+      setClocks({ white: data.whiteTime, black: data.blackTime });
+      setGameResult(null);
+      setPhase("playing");
+    });
 
     es.addEventListener("matched", (e) => {
       const data = JSON.parse(e.data);
@@ -310,6 +339,34 @@ export default function OnlineMatch() {
       cleanup();
     });
   };
+
+  // Opened from a friend challenge: /online?game=<id>&pid=<your player id>
+  const friendJoinRef = useRef(false);
+  useEffect(() => {
+    if (friendJoinRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const gid = params.get("game");
+    const pid = params.get("pid");
+    if (!gid || !pid) return;
+    friendJoinRef.current = true;
+    playerId.current = pid;
+    setError(null);
+    setPhase("seeking");
+    const es = new EventSource(`/api/online/reconnect/${encodeURIComponent(gid)}/${encodeURIComponent(pid)}`);
+    eventSourceRef.current = es;
+    wireEvents(es);
+    es.addEventListener("error", () => {
+      setPhase((p) => {
+        if (p === "seeking") {
+          setError("That friend match has ended or couldn't be found.");
+          return "idle";
+        }
+        return p;
+      });
+    });
+    // Tidy the address so a refresh doesn't try to rejoin an old match
+    window.history.replaceState(null, "", "/online");
+  }, []);
 
   const handleCancelSeek = async () => {
     cleanup();

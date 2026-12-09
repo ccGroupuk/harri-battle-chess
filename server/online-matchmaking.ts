@@ -255,6 +255,7 @@ export function reconnectToGame(gameId: string, playerId: string, res: Response)
   res.flushHeaders();
 
   game.listeners.set(playerId, res);
+  if (game.moves.length === 0) game.lastMoveAt = Date.now(); // don't run White's clock before the game really starts
 
   const myColor = game.white.id === playerId ? "w" : "b";
   sendSSE(res, "reconnected", {
@@ -306,4 +307,39 @@ export function offerDraw(
   }
   broadcastToGame(game, "drawOffer", { offers: Array.from(game.drawOffers) });
   return { success: true, drawn: false };
+}
+
+// A private match between two friends (from a challenge). Both players then
+// connect with /api/online/reconnect/:gameId/:playerId using the ids returned.
+export function createPrivateGame(
+  white: { username: string },
+  black: { username: string },
+): { gameId: string; whitePid: string; blackPid: string } {
+  const gameId = generateId();
+  const whitePid = "f" + generateId();
+  const blackPid = "f" + generateId();
+  const now = Date.now();
+  const game: OnlineGame = {
+    id: gameId,
+    white: { id: whitePid, username: white.username },
+    black: { id: blackPid, username: black.username },
+    moves: [],
+    turn: "w",
+    status: "playing",
+    whiteTime: 300000,
+    blackTime: 300000,
+    lastMoveAt: now,
+    listeners: new Map(),
+  };
+  activeGames.set(gameId, game);
+  playerToGame.set(whitePid, gameId);
+  playerToGame.set(blackPid, gameId);
+  // If both players haven't turned up within a minute, call the game off.
+  setTimeout(() => {
+    const g = activeGames.get(gameId);
+    if (g && g.status === "playing" && g.moves.length === 0 && g.listeners.size < 2) {
+      endGame(gameId, "aborted");
+    }
+  }, 60000);
+  return { gameId, whitePid, blackPid };
 }

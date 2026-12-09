@@ -340,3 +340,30 @@ export function HowToPlayIcon({ className }: IconProps) {
     </Svg>
   );
 }
+
+export function FriendsIcon({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <defs>
+        <linearGradient id="hi-friend-a" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#7dd3fc" />
+          <stop offset="1" stopColor="#0284c7" />
+        </linearGradient>
+        <linearGradient id="hi-friend-b" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fdba74" />
+          <stop offset="1" stopColor="#ea580c" />
+        </linearGradient>
+      </defs>
+      {/* two friends side by side */}
+      <circle cx="22" cy="20" r="9" fill="url(#hi-friend-a)" stroke={O} strokeWidth={SW} />
+      <path d="M6 52 C6 38 13 32 22 32 C31 32 38 38 38 52 Z" fill="url(#hi-friend-a)" stroke={O} strokeWidth={SW} />
+      <circle cx="42" cy="22" r="8.5" fill="url(#hi-friend-b)" stroke={O} strokeWidth={SW} />
+      <path d="M28 54 C28 41 34 34 42 34 C50 34 57 41 57 54 Z" fill="url(#hi-friend-b)" stroke={O} strokeWidth={SW} />
+      <circle cx="19" cy="18" r="2" fill="#ffffff" opacity="0.7" />
+      <circle cx="39.5" cy="20" r="2" fill="#ffffff" opacity="0.7" />
+      {/* plus badge */}
+      <circle cx="52" cy="11" r="8" fill="#22c55e" stroke={O} strokeWidth={SW} />
+      <path d="M52 7 V15 M48 11 H56" stroke="#ffffff" strokeWidth={2.8} />
+    </Svg>
+  );
+}

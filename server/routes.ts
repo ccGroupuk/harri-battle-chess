@@ -8,6 +8,7 @@ import { registerObjectStorageRoutes } from "./replit_integrations/object_storag
 import { registerDrawingRoutes } from "./drawings";
 import { registerPackRoutes, isAdmin } from "./packs";
 import { registerXpRoutes } from "./xp";
+import { registerFriendRoutes } from "./friends";
 import {
   joinQueue, cancelQueue, makeGameMove, resignGame as resignOnlineGame, offerDraw,
   reportCheckmate, reportDraw, reconnectToGame
@@ -30,6 +31,7 @@ export async function registerRoutes(
   registerDrawingRoutes(app);
   registerPackRoutes(app);
   registerXpRoutes(app);
+  registerFriendRoutes(app);
   
   app.post(api.games.create.path, async (req, res) => {
     try {
@@ -249,7 +251,8 @@ export async function registerRoutes(
   });
 
   app.get("/api/online/join", (req, res) => {
-    const username = req.query.username as string;
+    // Logged-in players always play under their account name (so XP and friends match up).
+    const username = (req.isAuthenticated() && (req.user as any)?.name) || (req.query.username as string);
     const playerId = req.query.playerId as string;
     if (!username || !playerId) {
       return res.status(400).json({ message: "Username and playerId required" });

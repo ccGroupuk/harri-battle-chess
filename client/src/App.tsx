@@ -18,6 +18,8 @@ import Tutorial from "@/pages/Tutorial";
 import ThreePlayerGame from "@/pages/ThreePlayerGame";
 import PieceStudio from "@/pages/PieceStudio";
 import ArtistMarket from "@/pages/ArtistMarket";
+import Friends from "@/pages/Friends";
+import { FriendAlerts } from "@/components/FriendAlerts";
 
 function Router() {
   const { user, isLoading } = useAuth();
@@ -35,6 +37,8 @@ function Router() {
   }
 
   return (
+    <>
+    <FriendAlerts />
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/game/:id" component={GameRoom} />
@@ -46,8 +50,10 @@ function Router() {
       <Route path="/three-player" component={ThreePlayerGame} />
       <Route path="/piece-studio" component={PieceStudio} />
       <Route path="/market" component={ArtistMarket} />
+      <Route path="/friends" component={Friends} />
       <Route component={NotFound} />
     </Switch>
+    </>
   );
 }
 

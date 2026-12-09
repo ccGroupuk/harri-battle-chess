@@ -14,6 +14,7 @@ import {
   ShopIcon,
   TrophyIcon,
   HowToPlayIcon,
+  FriendsIcon,
 } from "@/components/HomeIcons";
 import { useAuth } from "@/hooks/use-auth";
 import { useState, type ReactNode } from "react";
@@ -251,7 +252,8 @@ export default function Home() {
 
         {/* MORE */}
         <Section title="More">
-          <div className="grid sm:grid-cols-2 gap-4">
+          <div className="grid sm:grid-cols-3 gap-4">
+            <Tile icon={FriendsIcon} title="Friends" description="Add, challenge and gift XP" accent="sky" href="/friends" testId="button-friends" />
             <Tile icon={TrophyIcon} title="Leaderboard" description="Top players and XP" accent="yellow" href="/leaderboard" testId="button-leaderboard" />
             <Tile icon={HowToPlayIcon} title="How to Play" description="Learn the moves" accent="sky" href="/tutorial" testId="button-tutorial" />
           </div>
