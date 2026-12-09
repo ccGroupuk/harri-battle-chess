@@ -1,254 +1,257 @@
 import { useCreateGame } from "@/hooks/use-game";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Shield, Skull, Zap, Bot, Users, Swords, Trophy, ShoppingBag, Globe, LogOut, BookOpen, Palette, Store } from "lucide-react";
+import {
+  Shield,
+  Skull,
+  Zap,
+  Bot,
+  Users,
+  Swords,
+  Trophy,
+  ShoppingBag,
+  Globe,
+  LogOut,
+  BookOpen,
+  Palette,
+  Store,
+  Star,
+  Triangle,
+  Hammer,
+} from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { GameMode } from "@shared/schema";
 
-type ModeOption = {
-  id: GameMode;
-  title: string;
-  description: string;
-  icon: typeof Bot;
-  color: string;
+type Accent = "blue" | "green" | "purple" | "yellow" | "orange" | "pink" | "emerald" | "red" | "sky";
+
+const ACCENTS: Record<Accent, { icon: string; ring: string; text: string }> = {
+  blue: { icon: "from-blue-500 to-blue-700", ring: "hover:border-blue-400/70", text: "text-blue-300" },
+  green: { icon: "from-green-500 to-green-700", ring: "hover:border-green-400/70", text: "text-green-300" },
+  purple: { icon: "from-purple-500 to-purple-700", ring: "hover:border-purple-400/70", text: "text-purple-300" },
+  yellow: { icon: "from-yellow-400 to-amber-600", ring: "hover:border-yellow-400/70", text: "text-yellow-300" },
+  orange: { icon: "from-orange-500 to-orange-700", ring: "hover:border-orange-400/70", text: "text-orange-300" },
+  pink: { icon: "from-pink-500 to-pink-700", ring: "hover:border-pink-400/70", text: "text-pink-300" },
+  emerald: { icon: "from-emerald-500 to-emerald-700", ring: "hover:border-emerald-400/70", text: "text-emerald-300" },
+  red: { icon: "from-red-500 to-red-700", ring: "hover:border-red-400/70", text: "text-red-300" },
+  sky: { icon: "from-sky-500 to-sky-700", ring: "hover:border-sky-400/70", text: "text-sky-300" },
 };
 
-const MODES: ModeOption[] = [
-  {
-    id: 'local',
-    title: 'Local Battle',
-    description: 'Two players, one device',
-    icon: Users,
-    color: 'from-blue-600 to-blue-800',
-  },
-  {
-    id: 'ai_easy',
-    title: 'AI - Easy',
-    description: 'Beginner friendly bot',
-    icon: Bot,
-    color: 'from-green-600 to-green-800',
-  },
-  {
-    id: 'ai_medium',
-    title: 'AI - Medium',
-    description: 'Balanced challenge',
-    icon: Bot,
-    color: 'from-yellow-600 to-yellow-800',
-  },
-  {
-    id: 'ai_hard',
-    title: 'AI - Hard',
-    description: 'Expert level bot',
-    icon: Bot,
-    color: 'from-red-600 to-red-800',
-  },
-  {
-    id: 'harri_smash',
-    title: 'Harri Smash',
-    description: 'Challenge the champion!',
-    icon: Swords,
-    color: 'from-purple-600 to-purple-800',
-  },
-  {
-    id: 'custom',
-    title: 'Custom Army',
-    description: 'Build your 16 pieces',
-    icon: Shield,
-    color: 'from-orange-600 to-orange-800',
-  },
+function Tile({
+  icon: Icon,
+  title,
+  description,
+  accent,
+  onClick,
+  href,
+  busy,
+  testId,
+  children,
+}: {
+  icon: typeof Bot;
+  title: string;
+  description: string;
+  accent: Accent;
+  onClick?: () => void;
+  href?: string;
+  busy?: boolean;
+  testId: string;
+  children?: ReactNode;
+}) {
+  const a = ACCENTS[accent];
+  const body = (
+    <div
+      role={children ? undefined : "button"}
+      tabIndex={children ? undefined : 0}
+      onClick={children ? undefined : onClick}
+      onKeyDown={(e) => {
+        if (!children && onClick && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onClick();
+        }
+      }}
+      className={`group h-full flex items-start gap-3 rounded-2xl border-2 border-white/10 bg-zinc-900/70 p-4 text-left transition-all duration-200 ${a.ring} ${
+        children ? "" : "cursor-pointer hover:-translate-y-0.5 hover:bg-zinc-800/80"
+      }`}
+      data-testid={testId}
+    >
+      <div className={`shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br ${a.icon} flex items-center justify-center shadow-lg`}>
+        {busy ? <Zap className="w-6 h-6 text-white animate-spin" /> : <Icon className="w-6 h-6 text-white" />}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="font-bold text-base leading-tight">{title}</div>
+        <div className="text-xs text-muted-foreground mt-0.5">{description}</div>
+        {children}
+      </div>
+    </div>
+  );
+  return href ? (
+    <Link href={href} className="block h-full">
+      {body}
+    </Link>
+  ) : (
+    body
+  );
+}
+
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between gap-2 px-1">
+        <h2 className="text-sm font-black tracking-[0.2em] text-muted-foreground uppercase">{title}</h2>
+        {hint && <span className="text-xs text-yellow-300/90">{hint}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const AI_LEVELS: { mode: GameMode; label: string; cls: string }[] = [
+  { mode: "ai_easy", label: "Easy", cls: "bg-green-600 hover:bg-green-500" },
+  { mode: "ai_medium", label: "Medium", cls: "bg-yellow-600 hover:bg-yellow-500" },
+  { mode: "ai_hard", label: "Hard", cls: "bg-red-600 hover:bg-red-500" },
 ];
 
 export default function Home() {
   const [, setLocation] = useLocation();
   const createGame = useCreateGame();
   const { logoutMutation, user } = useAuth();
-  const [selectedMode, setSelectedMode] = useState<GameMode>('local');
+  const [starting, setStarting] = useState<GameMode | null>(null);
 
-  const handleStartGame = async () => {
-    if (selectedMode === 'custom') {
-      setLocation('/custom-army');
-      return;
-    }
-
+  const start = async (mode: GameMode) => {
+    if (createGame.isPending) return;
+    setStarting(mode);
     try {
-      const game = await createGame.mutateAsync({ gameMode: selectedMode });
+      const game = await createGame.mutateAsync({ gameMode: mode });
       setLocation(`/game/${game.id}`);
     } catch (e) {
       console.error(e);
+      setStarting(null);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-background">
-      <div className="absolute top-4 right-4 z-50">
-        <Button 
-          variant="outline" 
-          size="sm" 
-          onClick={() => logoutMutation.mutate()}
-          disabled={logoutMutation.isPending}
-          className="bg-background/50 backdrop-blur-sm border-white/10 hover:bg-destructive/20 hover:text-destructive transition-colors"
-        >
-          <LogOut className="w-4 h-4 mr-2" />
-          {user?.name ? `Sign out (${user.name})` : "Sign Out"}
-        </Button>
-      </div>
-      {/* Background Decor */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-0 left-0 w-full h-full opacity-40">
-          <img 
-            src="/assets/hero.png" 
-            alt="Hero Background" 
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-background via-transparent to-background" />
-        </div>
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-900/20 rounded-full blur-[100px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-red-900/20 rounded-full blur-[100px]" />
+    <div className="min-h-screen relative overflow-hidden bg-background">
+      {/* Background */}
+      <div className="absolute inset-0 pointer-events-none z-0">
+        <img src="/assets/hero.png" alt="" className="w-full h-full object-cover opacity-25" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/80 to-background" />
       </div>
 
-      <div className="relative z-10 text-center space-y-8 max-w-3xl px-4 bg-background/60 backdrop-blur-sm p-8 md:p-12 rounded-3xl border border-white/10 shadow-2xl">
-        {/* Header */}
-        <div className="space-y-2 animate-in slide-in-from-top-10 duration-700 fade-in">
-          <div className="flex justify-center items-center gap-4 mb-4">
-            <Shield className="w-10 h-10 md:w-12 md:h-12 text-blue-600" />
-            <span className="text-xl md:text-2xl font-bold text-muted-foreground">VS</span>
-            <Skull className="w-10 h-10 md:w-12 md:h-12 text-red-600" />
+      <div className="relative z-10 max-w-4xl mx-auto px-4 py-5 md:py-8 space-y-7">
+        {/* Top bar: who you are */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 rounded-full bg-zinc-900/80 border border-white/10 pl-3 pr-4 py-1.5" data-testid="home-player">
+            <Star className="w-4 h-4 text-yellow-400" />
+            <span className="font-bold text-sm">{user?.name ?? "Player"}</span>
+            <span className="text-yellow-300 font-bold text-sm" data-testid="home-xp">
+              {(user?.xp ?? 0).toLocaleString()} XP
+            </span>
           </div>
-          <h1 className="text-4xl md:text-6xl lg:text-8xl font-comic text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-yellow-500 to-blue-600 drop-shadow-2xl">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => logoutMutation.mutate()}
+            disabled={logoutMutation.isPending}
+            className="text-muted-foreground hover:text-destructive"
+            data-testid="button-sign-out"
+          >
+            <LogOut className="w-4 h-4 mr-1.5" /> Sign out
+          </Button>
+        </div>
+
+        {/* Title */}
+        <header className="text-center space-y-1">
+          <div className="flex justify-center items-center gap-3">
+            <Shield className="w-8 h-8 text-blue-500" />
+            <span className="text-sm font-bold text-muted-foreground">VS</span>
+            <Skull className="w-8 h-8 text-red-500" />
+          </div>
+          <h1 className="text-4xl md:text-6xl font-comic text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-yellow-500 to-blue-600 drop-shadow-2xl">
             HARRI BATTLE CHESS
           </h1>
-          <p className="text-lg md:text-xl text-muted-foreground tracking-widest uppercase">
-            Challenge the Champion
-          </p>
-        </div>
+          <p className="text-sm text-muted-foreground">Heroes vs Villains. Pick a battle to start.</p>
+        </header>
 
-        {/* Mode Selection */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 animate-in slide-in-from-bottom-10 duration-700 fade-in delay-100">
-          {MODES.map((mode) => {
-            const Icon = mode.icon;
-            const isSelected = selectedMode === mode.id;
-            return (
-              <Card
-                key={mode.id}
-                data-testid={`mode-${mode.id}`}
-                onClick={() => setSelectedMode(mode.id)}
-                className={`p-3 md:p-4 cursor-pointer transition-all duration-300 border-2 ${
-                  isSelected 
-                    ? 'border-primary ring-2 ring-primary/50 scale-105' 
-                    : 'border-transparent hover:border-muted-foreground/30'
-                }`}
-              >
-                <div className={`w-10 h-10 md:w-12 md:h-12 mx-auto mb-2 rounded-full bg-gradient-to-br ${mode.color} flex items-center justify-center`}>
-                  <Icon className="w-5 h-5 md:w-6 md:h-6 text-white" />
-                </div>
-                <h3 className="font-bold text-xs md:text-sm">{mode.title}</h3>
-                <p className="text-[10px] md:text-xs text-muted-foreground mt-1">{mode.description}</p>
-              </Card>
-            );
-          })}
-        </div>
-
-        {/* Action */}
-        <div className="pt-4 animate-in slide-in-from-bottom-10 duration-1000 fade-in delay-200 flex flex-col items-center gap-4">
-          <Button
-            size="lg"
-            onClick={handleStartGame}
-            disabled={createGame.isPending}
-            data-testid="button-start-game"
-            className="text-lg md:text-xl px-8 md:px-12 py-6 md:py-8 rounded-2xl font-bold bg-gradient-to-r from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 border-2 border-red-400 shadow-[0_0_30px_rgba(220,38,38,0.5)] hover:shadow-[0_0_50px_rgba(220,38,38,0.7)] hover:-translate-y-1 transition-all duration-300"
-          >
-            {createGame.isPending ? (
-              <span className="flex items-center gap-2">
-                <Zap className="w-5 h-5 animate-spin" /> 
-                ASSEMBLING...
-              </span>
-            ) : (
-              "ASSEMBLE & FIGHT"
-            )}
-          </Button>
-          
-          <Link href="/online">
-            <Button
-              size="lg"
-              data-testid="button-play-online"
-              className="text-lg px-8 py-6 rounded-2xl font-bold bg-gradient-to-r from-[#00ff88] to-[#00cc66] text-black border-2 border-[#00ff88]/50 shadow-[0_0_30px_rgba(0,255,136,0.3)] hover:shadow-[0_0_50px_rgba(0,255,136,0.5)] hover:-translate-y-1 transition-all duration-300"
-            >
-              <Globe className="w-5 h-5 mr-2" />
-              Play Random Online
-            </Button>
-          </Link>
-
-          <Link href="/three-player">
-            <Button
-              size="lg"
-              data-testid="button-three-player"
-              className="text-lg px-8 py-6 rounded-2xl font-bold bg-gradient-to-r from-yellow-400 via-blue-600 to-red-600 text-white border-2 border-yellow-300/60 shadow-[0_0_30px_rgba(250,204,21,0.3)] hover:shadow-[0_0_50px_rgba(250,204,21,0.5)] hover:-translate-y-1 transition-all duration-300"
-            >
-              <Swords className="w-5 h-5 mr-2" />
-              3-Player Battle
-            </Button>
-          </Link>
-
-          <div className="flex flex-wrap gap-4 justify-center">
-            <Link href="/leaderboard">
-              <Button
-                variant="outline"
-                size="lg"
-                data-testid="button-leaderboard"
-                className="flex items-center gap-2 text-yellow-400 border-yellow-400/50 hover:bg-yellow-400/10"
-              >
-                <Trophy className="w-5 h-5" />
-                Leaderboard
-              </Button>
-            </Link>
-            <Link href="/shop">
-              <Button
-                variant="outline"
-                size="lg"
-                data-testid="button-shop"
-                className="flex items-center gap-2 text-purple-400 border-purple-400/50 hover:bg-purple-400/10"
-              >
-                <ShoppingBag className="w-5 h-5" />
-                Shop
-              </Button>
-            </Link>
-            <Link href="/piece-studio">
-              <Button
-                variant="outline"
-                size="lg"
-                data-testid="button-piece-studio"
-                className="flex items-center gap-2 text-pink-400 border-pink-400/50 hover:bg-pink-400/10"
-              >
-                <Palette className="w-5 h-5" />
-                Piece Studio
-              </Button>
-            </Link>
-            <Link href="/market">
-              <Button
-                variant="outline"
-                size="lg"
-                data-testid="button-artist-market"
-                className="flex items-center gap-2 text-emerald-400 border-emerald-400/50 hover:bg-emerald-400/10"
-              >
-                <Store className="w-5 h-5" />
-                Artist Market
-              </Button>
-            </Link>
-            <Link href="/tutorial">
-              <Button
-                variant="outline"
-                size="lg"
-                data-testid="button-tutorial"
-                className="flex items-center gap-2 text-blue-400 border-blue-400/50 hover:bg-blue-400/10"
-              >
-                <BookOpen className="w-5 h-5" />
-                How to Play
-              </Button>
-            </Link>
+        {/* PLAY */}
+        <Section title="Play" hint="Win 300 XP · Draw 150 XP">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Tile icon={Bot} title="Vs Computer" description="Practise against the AI. Choose how tough:" accent="green" testId="tile-ai">
+              <div className="flex gap-2 mt-2.5">
+                {AI_LEVELS.map((l) => (
+                  <button
+                    key={l.mode}
+                    onClick={() => start(l.mode)}
+                    disabled={createGame.isPending}
+                    className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-bold text-white transition ${l.cls} disabled:opacity-60`}
+                    data-testid={`mode-${l.mode}`}
+                  >
+                    {starting === l.mode ? "..." : l.label}
+                  </button>
+                ))}
+              </div>
+            </Tile>
+            <Tile
+              icon={Swords}
+              title="Harri Smash"
+              description="Take on the champion at full strength"
+              accent="purple"
+              onClick={() => start("harri_smash")}
+              busy={starting === "harri_smash"}
+              testId="mode-harri_smash"
+            />
+            <Tile
+              icon={Globe}
+              title="Online Match"
+              description="Play a random opponent on another device"
+              accent="emerald"
+              href="/online"
+              testId="button-play-online"
+            />
+            <Tile
+              icon={Users}
+              title="Two Players"
+              description="Take turns on this device"
+              accent="blue"
+              onClick={() => start("local")}
+              busy={starting === "local"}
+              testId="mode-local"
+            />
+            <Tile
+              icon={Triangle}
+              title="3-Player Battle"
+              description="Heroes vs X-Men vs Villains on a 6-sided board"
+              accent="yellow"
+              href="/three-player"
+              testId="button-three-player"
+            />
+            <Tile
+              icon={Hammer}
+              title="Custom Army"
+              description="Pick your own 16 pieces, then fight"
+              accent="orange"
+              href="/custom-army"
+              testId="mode-custom"
+            />
           </div>
-        </div>
+        </Section>
+
+        {/* CREATE & COLLECT */}
+        <Section title="Create & Collect">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <Tile icon={Palette} title="Piece Studio" description="Draw your own pieces" accent="pink" href="/piece-studio" testId="button-piece-studio" />
+            <Tile icon={Store} title="Artist Market" description="Buy and sell piece packs" accent="emerald" href="/market" testId="button-artist-market" />
+            <Tile icon={ShoppingBag} title="Shop" description="Boards and piece styles" accent="purple" href="/shop" testId="button-shop" />
+          </div>
+        </Section>
+
+        {/* MORE */}
+        <Section title="More">
+          <div className="grid grid-cols-2 gap-3">
+            <Tile icon={Trophy} title="Leaderboard" description="Top players and XP" accent="yellow" href="/leaderboard" testId="button-leaderboard" />
+            <Tile icon={BookOpen} title="How to Play" description="Learn the moves" accent="sky" href="/tutorial" testId="button-tutorial" />
+          </div>
+        </Section>
       </div>
     </div>
   );
