@@ -6,7 +6,7 @@ import { z } from "zod";
 import { type PieceType, insertLeaderboardSchema, insertShopItemSchema } from "@shared/schema";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { registerDrawingRoutes } from "./drawings";
-import { registerPackRoutes, isAdminName } from "./packs";
+import { registerPackRoutes, isAdmin } from "./packs";
 import { registerXpRoutes } from "./xp";
 import {
   joinQueue, cancelQueue, makeGameMove, resignGame as resignOnlineGame,
@@ -99,7 +99,7 @@ export async function registerRoutes(
       const input = insertLeaderboardSchema.partial().parse(req.body);
       // Passwords are never changed here, and XP only by the owner.
       delete (input as any).password;
-      if (!req.isAuthenticated() || !isAdminName((req.user as any)?.name)) {
+      if (!req.isAuthenticated() || !isAdmin(req.user as any)) {
         delete (input as any).xp;
       }
       const entry = await storage.updateLeaderboardEntry(Number(req.params.id), input);
@@ -114,7 +114,7 @@ export async function registerRoutes(
   });
 
   app.delete("/api/leaderboard/:id", async (req, res) => {
-    if (!req.isAuthenticated() || !isAdminName((req.user as any)?.name)) {
+    if (!req.isAuthenticated() || !isAdmin(req.user as any)) {
       return res.status(403).json({ message: "Only the owner can remove players" });
     }
     try {
@@ -127,7 +127,7 @@ export async function registerRoutes(
 
   app.post("/api/leaderboard/:id/xp", async (req, res) => {
     // Game rewards are worked out on the server now; only the owner can add XP by hand.
-    if (!req.isAuthenticated() || !isAdminName((req.user as any)?.name)) {
+    if (!req.isAuthenticated() || !isAdmin(req.user as any)) {
       return res.status(403).json({ message: "Only the owner can give XP" });
     }
     try {

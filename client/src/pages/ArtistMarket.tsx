@@ -166,7 +166,7 @@ export default function ArtistMarket() {
       setName("");
       toast({
         title: res.status === "approved" ? "Published!" : "Sent for approval",
-        description: res.status === "approved" ? "It's in the market now." : "Harri will check it before it goes in the market.",
+        description: res.status === "approved" ? "It's in the market now." : "The owner will check it before it goes in the market.",
       });
     },
     onError: (e: Error) => toast({ title: "Couldn't publish", description: e.message, variant: "destructive" }),
@@ -276,7 +276,7 @@ export default function ArtistMarket() {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Price is in XP (0 = free, max 100,000). You get the XP every time someone buys it. Packs are checked by Harri before they appear in the market.
+                Price is in XP (0 = free, max 100,000). You get the XP every time someone buys it. Packs are checked by the owner before they appear in the market.
                 The pack is a copy of your drawings right now; later changes in the Studio won't change it.
               </p>
             </div>

@@ -9,7 +9,9 @@ import { ensureDrawingsTable } from "./drawings";
 //
 // status: pending -> approved | rejected; approved -> removed (by artist or admin)
 
-const ADMIN_NAMES = ["harri"];
+// The owner account. Matched on both ID and name, so a renamed or re-created
+// account can't pick up owner powers. To change owner, edit this list.
+const OWNERS: { id: number; name: string }[] = [{ id: 30, name: "harri10" }];
 const MAX_PRICE = 100_000;
 const MAX_PENDING_PER_PLAYER = 5;
 
@@ -54,8 +56,11 @@ function currentUser(req: Request): { id: number; name: string } | null {
   return req.isAuthenticated?.() && user?.id ? { id: Number(user.id), name: String(user.name ?? "") } : null;
 }
 
-export function isAdminName(name: string | undefined | null): boolean {
-  return !!name && ADMIN_NAMES.includes(name.toLowerCase());
+export function isAdmin(user: { id?: unknown; name?: unknown } | null | undefined): boolean {
+  if (!user) return false;
+  const id = Number(user.id);
+  const name = String(user.name ?? "").toLowerCase();
+  return OWNERS.some((o) => o.id === id && o.name === name);
 }
 
 const PACK_COLUMNS = `p.id, p.side, p.name, p.price, p.images, p.status, p.sales, p.created_at AS "createdAt",
@@ -74,7 +79,7 @@ export function registerPackRoutes(app: Express) {
   app.get("/api/packs/me", async (req, res) => {
     const me = currentUser(req);
     if (!me) return res.status(401).json({ message: "Not logged in" });
-    res.json({ id: me.id, name: me.name, isAdmin: isAdminName(me.name) });
+    res.json({ id: me.id, name: me.name, isAdmin: isAdmin(me) });
   });
 
   // Approved packs everyone can see, with whether I own each one
@@ -166,7 +171,7 @@ export function registerPackRoutes(app: Express) {
         return res.status(400).json({ message: "You already have 5 packs waiting for approval" });
       }
       // The admin's own packs don't need approving.
-      const status = isAdminName(me.name) ? "approved" : "pending";
+      const status = isAdmin(me) ? "approved" : "pending";
       const { rows } = await pool.query(
         `INSERT INTO drawing_packs (creator_id, side, name, price, images, status)
          VALUES ($1, $2, $3, $4, $5::jsonb, $6) RETURNING id, status`,
@@ -288,7 +293,7 @@ export function registerPackRoutes(app: Express) {
 
   app.get("/api/packs/admin/queue", async (req, res) => {
     const me = currentUser(req);
-    if (!me || !isAdminName(me.name)) return res.status(403).json({ message: "Admins only" });
+    if (!me || !isAdmin(me)) return res.status(403).json({ message: "Admins only" });
     try {
       await ensureTables();
       const { rows } = await pool.query(
@@ -305,7 +310,7 @@ export function registerPackRoutes(app: Express) {
 
   app.post("/api/packs/:id/review", async (req, res) => {
     const me = currentUser(req);
-    if (!me || !isAdminName(me.name)) return res.status(403).json({ message: "Admins only" });
+    if (!me || !isAdmin(me)) return res.status(403).json({ message: "Admins only" });
     const parsed = z.object({ status: z.enum(["approved", "rejected", "removed"]) }).safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Bad status" });
     try {

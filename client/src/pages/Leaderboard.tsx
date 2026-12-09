@@ -13,8 +13,6 @@ import { useUpload } from "@/hooks/use-upload";
 import { useAuth } from "@/hooks/use-auth";
 import { Gift } from "lucide-react";
 
-const OWNER_NAMES = ["harri"];
-
 function GiveXpPanel({ entries }: { entries: LeaderboardEntry[] }) {
   const { toast } = useToast();
   const [playerId, setPlayerId] = useState<string>("");
@@ -104,7 +102,16 @@ function GiveXpPanel({ entries }: { entries: LeaderboardEntry[] }) {
 export default function Leaderboard() {
   const { toast } = useToast();
   const { user } = useAuth();
-  const isOwner = !!user && OWNER_NAMES.includes(user.name.toLowerCase());
+  // The server decides who the owner is (see OWNERS in server/packs.ts).
+  const { data: me } = useQuery<{ isAdmin: boolean }>({
+    queryKey: ["/api/packs/me"],
+    queryFn: async () => {
+      const res = await fetch("/api/packs/me", { credentials: "include" });
+      return res.ok ? res.json() : { isAdmin: false };
+    },
+    enabled: !!user,
+  });
+  const isOwner = !!me?.isAdmin;
   const [name, setName] = useState("");
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);

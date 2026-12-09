@@ -3,7 +3,7 @@ import { z } from "zod";
 import { pool } from "./db";
 import { storage } from "./storage";
 import { getOnlineGameResult } from "./online-matchmaking";
-import { isAdminName } from "./packs";
+import { isAdmin } from "./packs";
 
 // Game rewards, worked out on the server so nobody can award themselves XP.
 export const XP_REWARDS = { win: 300, draw: 150, loss: 0 } as const;
@@ -151,7 +151,7 @@ export function registerXpRoutes(app: Express) {
   // ---- Owner (Harri) gives XP ----
   app.post("/api/admin/give-xp", async (req, res) => {
     const me = currentUser(req);
-    if (!me || !isAdminName(me.name)) return res.status(403).json({ message: "Only the owner can give XP" });
+    if (!me || !isAdmin(me)) return res.status(403).json({ message: "Only the owner can give XP" });
     const parsed = z
       .object({
         playerId: z.number().int().positive(),
