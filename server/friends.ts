@@ -2,6 +2,7 @@ import type { Express, Request } from "express";
 import { z } from "zod";
 import { pool } from "./db";
 import { createPrivateGame } from "./online-matchmaking";
+import { takeUnseenSales } from "./packs";
 
 // Friends: add by username (they must accept), see XP/wins/online, challenge
 // to an online match, and gift XP.
@@ -268,7 +269,7 @@ export function registerFriendRoutes(app: Express) {
 
   // Polled every few seconds by every open page: marks you online and
   // delivers challenges (and replies to yours).
-  app.get("/api/friends/inbox", (req, res) => {
+  app.get("/api/friends/inbox", async (req, res) => {
     const me = currentUser(req);
     if (!me) return res.status(401).json({ message: "Not logged in" });
     lastSeen.set(me.id, Date.now());
@@ -293,6 +294,8 @@ export function registerFriendRoutes(app: Express) {
         }
       }
     });
-    res.json({ incoming, replies });
+    // Someone bought one of your Artist Market packs
+    const sales = await takeUnseenSales(me.id).catch(() => []);
+    res.json({ incoming, replies, sales });
   });
 }

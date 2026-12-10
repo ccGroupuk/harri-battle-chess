@@ -39,7 +39,11 @@ function ensureTables(): Promise<void> {
            price integer NOT NULL,
            purchased_at timestamp DEFAULT now(),
            PRIMARY KEY (player_id, pack_id)
-         );`,
+         );
+         -- 'notified' = the artist has seen the "someone bought your pack" pop-up.
+         -- Sales from before this existed count as already seen.
+         ALTER TABLE pack_purchases ADD COLUMN IF NOT EXISTS notified boolean NOT NULL DEFAULT true;
+         ALTER TABLE pack_purchases ALTER COLUMN notified SET DEFAULT false;`,
         ),
       )
       .then(() => undefined)
@@ -240,7 +244,7 @@ export function registerPackRoutes(app: Express) {
         return res.status(400).json({ message: "Not enough XP" });
       }
       await client.query("UPDATE leaderboard SET xp = xp + $2 WHERE id = $1", [pack.creator_id, pack.price]);
-      await client.query("INSERT INTO pack_purchases (player_id, pack_id, price) VALUES ($1, $2, $3)", [
+      await client.query("INSERT INTO pack_purchases (player_id, pack_id, price, notified) VALUES ($1, $2, $3, false)", [
         me.id,
         packId,
         pack.price,
@@ -325,4 +329,17 @@ export function registerPackRoutes(app: Express) {
       res.status(500).json({ message: "Failed to update pack" });
     }
   });
+}
+
+// New sales of my packs that I haven't been told about yet (marks them as told).
+export async function takeUnseenSales(creatorId: number): Promise<{ buyer: string; pack: string; price: number }[]> {
+  await ensureTables();
+  const { rows } = await pool.query(
+    `UPDATE pack_purchases pp SET notified = true
+       FROM drawing_packs p, leaderboard l
+      WHERE pp.pack_id = p.id AND p.creator_id = $1 AND pp.notified = false AND l.id = pp.player_id
+      RETURNING l.name AS buyer, p.name AS pack, pp.price`,
+    [creatorId],
+  );
+  return rows;
 }

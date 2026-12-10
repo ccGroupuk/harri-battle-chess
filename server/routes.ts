@@ -309,14 +309,16 @@ export async function registerRoutes(
     if (!gameId || !winner) {
       return res.status(400).json({ message: "gameId and winner required" });
     }
-    reportCheckmate(gameId, winner);
+    // The server checks the position itself; a false claim is refused.
+    if (!reportCheckmate(gameId, winner)) return res.status(400).json({ message: "That position isn't checkmate" });
     res.json({ ok: true });
   });
 
   app.post("/api/online/draw", (req, res) => {
     const { gameId, reason } = req.body;
     if (!gameId) return res.status(400).json({ message: "gameId required" });
-    reportDraw(gameId, reason || "stalemate");
+    // Only a real stalemate ends the game here; a draw by agreement uses /api/online/offer-draw.
+    if (!reportDraw(gameId, reason)) return res.status(400).json({ message: "That position isn't a stalemate" });
     res.json({ ok: true });
   });
 

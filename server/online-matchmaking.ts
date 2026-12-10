@@ -1,4 +1,25 @@
 import type { Response } from "express";
+import { INITIAL_BOARD, isCheckmate, isStalemate } from "../client/src/lib/chess-engine";
+import { playMove, legalMoves } from "@shared/puzzles";
+
+// Rebuild the position from the move list with the real chess rules.
+function replayMoves(moves: string[]) {
+  let pos = {
+    board: INITIAL_BOARD.map((r) => r.map((c) => (c ? { ...c } : null))),
+    rights: { whiteKingSide: true, whiteQueenSide: true, blackKingSide: true, blackQueenSide: true },
+  };
+  for (const m of moves) pos = playMove(pos, m);
+  return pos;
+}
+
+// Is the side to move checkmated or stalemated? (Worked out here, never taken from a player.)
+export function onlineGameState(moves: string[]): "checkmate" | "stalemate" | "playing" {
+  const pos = replayMoves(moves);
+  const toMove = moves.length % 2 === 0 ? "w" : "b";
+  if (isCheckmate(pos.board, toMove, pos.rights)) return "checkmate";
+  if (isStalemate(pos.board, toMove, pos.rights)) return "stalemate";
+  return "playing";
+}
 
 export interface OnlinePlayer {
   id: string;
@@ -164,6 +185,11 @@ export function makeGameMove(
   const playerColor = isWhite ? "w" : "b";
   if (game.turn !== playerColor) return { success: false, error: "Not your turn" };
 
+  // The move must be legal in the current position.
+  if (typeof uci !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return { success: false, error: "Bad move" };
+  const legal = legalMoves(replayMoves(game.moves), playerColor);
+  if (!legal.some((m) => m.slice(0, 4) === uci.slice(0, 4))) return { success: false, error: "Illegal move" };
+
   const now = Date.now();
   const elapsed = now - game.lastMoveAt;
   if (game.turn === "w") {
@@ -184,6 +210,11 @@ export function makeGameMove(
     whiteTime: game.whiteTime,
     blackTime: game.blackTime,
   });
+
+  // End the game on checkmate or stalemate.
+  const state = onlineGameState(game.moves);
+  if (state === "checkmate") endGame(gameId, "checkmate", playerColor);
+  else if (state === "stalemate") endGame(gameId, "stalemate");
 
   return { success: true };
 }
@@ -228,12 +259,20 @@ export function resignGame(gameId: string, playerId: string): boolean {
   return endGame(gameId, "resign", winner);
 }
 
-export function reportCheckmate(gameId: string, winner: "w" | "b"): boolean {
-  return endGame(gameId, "checkmate", winner);
+// Old "report" routes: now only accepted when the position really is checkmate/stalemate.
+export function reportCheckmate(gameId: string, _winner?: "w" | "b"): boolean {
+  const game = activeGames.get(gameId);
+  if (!game || game.status !== "playing") return false;
+  if (onlineGameState(game.moves) !== "checkmate") return false;
+  const loser = game.moves.length % 2 === 0 ? "w" : "b";
+  return endGame(gameId, "checkmate", loser === "w" ? "b" : "w");
 }
 
-export function reportDraw(gameId: string, reason: string): boolean {
-  return endGame(gameId, reason);
+export function reportDraw(gameId: string, _reason?: string): boolean {
+  const game = activeGames.get(gameId);
+  if (!game || game.status !== "playing") return false;
+  if (onlineGameState(game.moves) !== "stalemate") return false;
+  return endGame(gameId, "stalemate");
 }
 
 export function getGame(gameId: string): OnlineGame | undefined {

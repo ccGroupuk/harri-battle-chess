@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { queryClient } from "@/lib/queryClient";
 import { Swords, X } from "lucide-react";
 
 // Runs on every page while you're logged in: keeps you "online" for friends,
@@ -10,6 +11,7 @@ import { Swords, X } from "lucide-react";
 interface Inbox {
   incoming: { id: string; from: string; expiresIn: number }[];
   replies: { id: string; to: string; status: "accepted" | "declined" | "expired"; gameId?: string; pid?: string }[];
+  sales?: { buyer: string; pack: string; price: number }[];
 }
 
 const POLL_MS = 6000;
@@ -34,6 +36,16 @@ export function FriendAlerts() {
         const data: Inbox = await res.json();
         if (stopped) return;
         setChallenges(data.incoming.filter((c) => !dismissed.current.has(c.id)));
+        if (data.sales?.length) {
+          for (const sale of data.sales) {
+            toast({
+              title: `🎉 ${sale.buyer} bought your pack "${sale.pack}"!`,
+              description: sale.price > 0 ? `+${sale.price.toLocaleString()} XP for you` : "It was free, but they love your art!",
+            });
+          }
+          queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/packs/mine"] });
+        }
         for (const r of data.replies) {
           if (r.status === "accepted" && r.gameId && r.pid) {
             toast({ title: `${r.to} accepted your challenge!`, description: "Starting the match..." });
