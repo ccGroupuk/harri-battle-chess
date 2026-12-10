@@ -19,6 +19,7 @@ import ThreePlayerGame from "@/pages/ThreePlayerGame";
 import PieceStudio from "@/pages/PieceStudio";
 import ArtistMarket from "@/pages/ArtistMarket";
 import Friends from "@/pages/Friends";
+import Challenges from "@/pages/Challenges";
 import { FriendAlerts } from "@/components/FriendAlerts";
 import { HolidayTheme } from "@/components/HolidayTheme";
 
@@ -52,6 +53,7 @@ function Router() {
       <Route path="/piece-studio" component={PieceStudio} />
       <Route path="/market" component={ArtistMarket} />
       <Route path="/friends" component={Friends} />
+      <Route path="/challenges" component={Challenges} />
       <Route component={NotFound} />
     </Switch>
     </>

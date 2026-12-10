@@ -367,3 +367,28 @@ export function FriendsIcon({ className }: IconProps) {
     </Svg>
   );
 }
+
+export function ChallengeIcon({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <defs>
+        <radialGradient id="hi-target" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#fef08a" />
+          <stop offset="1" stopColor="#f59e0b" />
+        </radialGradient>
+      </defs>
+      {/* target */}
+      <circle cx="30" cy="34" r="25" fill="#ef4444" stroke={O} strokeWidth={SW} />
+      <circle cx="30" cy="34" r="17" fill="#ffffff" stroke={O} strokeWidth={2} />
+      <circle cx="30" cy="34" r="9.5" fill="#ef4444" stroke={O} strokeWidth={2} />
+      <circle cx="30" cy="34" r="3.5" fill="url(#hi-target)" stroke={O} strokeWidth={1.5} />
+      {/* a pawn-headed dart hitting the bullseye */}
+      <path d="M31 33 L53 11" stroke={O} strokeWidth={5} />
+      <path d="M31 33 L53 11" stroke="#a16207" strokeWidth={2.5} />
+      <path d="M50 6 L58 14 L55 17 L52 14 L49 17 L46 14 L49 11 L46 8 Z" fill="#3b82f6" stroke={O} strokeWidth={1.8} />
+      {/* stars */}
+      <path d="M8 6 L9.6 10 L14 10.4 L10.6 13.2 L11.6 17.5 L8 15.2 L4.4 17.5 L5.4 13.2 L2 10.4 L6.4 10 Z" fill="#facc15" stroke={O} strokeWidth={1.4} />
+      <path d="M56 44 L57.2 47 L60.5 47.3 L58 49.4 L58.8 52.6 L56 50.9 L53.2 52.6 L54 49.4 L51.5 47.3 L54.8 47 Z" fill="#facc15" stroke={O} strokeWidth={1.3} />
+    </Svg>
+  );
+}

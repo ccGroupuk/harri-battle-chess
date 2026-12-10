@@ -9,6 +9,7 @@ import { registerDrawingRoutes } from "./drawings";
 import { registerPackRoutes, isAdmin } from "./packs";
 import { registerXpRoutes } from "./xp";
 import { registerFriendRoutes } from "./friends";
+import { registerChallengeRoutes } from "./challenges";
 import {
   joinQueue, cancelQueue, makeGameMove, resignGame as resignOnlineGame, offerDraw,
   reportCheckmate, reportDraw, reconnectToGame
@@ -32,6 +33,7 @@ export async function registerRoutes(
   registerPackRoutes(app);
   registerXpRoutes(app);
   registerFriendRoutes(app);
+  registerChallengeRoutes(app);
   
   app.post(api.games.create.path, async (req, res) => {
     try {

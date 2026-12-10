@@ -15,6 +15,7 @@ import {
   TrophyIcon,
   HowToPlayIcon,
   FriendsIcon,
+  ChallengeIcon,
 } from "@/components/HomeIcons";
 import { useAuth } from "@/hooks/use-auth";
 import { getActiveHoliday } from "@/lib/season";
@@ -243,6 +244,14 @@ export default function Home() {
               accent="yellow"
               href="/three-player"
               testId="button-three-player"
+            />
+            <Tile
+              icon={ChallengeIcon}
+              title="Challenges"
+              description="Puzzle levels and a new daily challenge"
+              accent="red"
+              href="/challenges"
+              testId="button-challenges"
             />
             <Tile
               icon={CustomArmyIcon}
