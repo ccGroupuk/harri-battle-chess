@@ -40,6 +40,7 @@ export interface OnlineGame {
   lastMoveAt: number;
   listeners: Map<string, Response>;
   drawOffers?: Set<"w" | "b">; // who has pressed Draw since the last move
+  friendly?: boolean; // started from a friend challenge (video calls allowed)
 }
 
 const waitingQueue: OnlinePlayer[] = [];
@@ -306,6 +307,7 @@ export function reconnectToGame(gameId: string, playerId: string, res: Response)
     turn: game.turn,
     whiteTime: game.whiteTime,
     blackTime: game.blackTime,
+    friendly: !!game.friendly,
   });
 
   setupGameDisconnectHandler(res, playerId, gameId);
@@ -369,6 +371,7 @@ export function createPrivateGame(
     blackTime: 300000,
     lastMoveAt: now,
     listeners: new Map(),
+    friendly: true,
   };
   activeGames.set(gameId, game);
   playerToGame.set(whitePid, gameId);
@@ -381,4 +384,17 @@ export function createPrivateGame(
     }
   }, 60000);
   return { gameId, whitePid, blackPid };
+}
+
+// Video calls (friend matches only): pass call-setup messages to the other
+// player. The video and sound go directly between the two players' devices.
+export function relayCallSignal(gameId: string, playerId: string, data: unknown): { success: boolean; error?: string } {
+  const game = activeGames.get(gameId);
+  if (!game) return { success: false, error: "Game not found" };
+  if (!game.friendly) return { success: false, error: "Video calls are only for matches with friends" };
+  const other = game.white.id === playerId ? game.black.id : game.black.id === playerId ? game.white.id : null;
+  if (!other) return { success: false, error: "Not in this game" };
+  const res = game.listeners.get(other);
+  if (res) sendSSE(res, "rtc", data);
+  return { success: true };
 }

@@ -11,7 +11,7 @@ import { registerXpRoutes } from "./xp";
 import { registerFriendRoutes } from "./friends";
 import { registerChallengeRoutes } from "./challenges";
 import {
-  joinQueue, cancelQueue, makeGameMove, resignGame as resignOnlineGame, offerDraw,
+  joinQueue, cancelQueue, makeGameMove, resignGame as resignOnlineGame, offerDraw, relayCallSignal,
   reportCheckmate, reportDraw, reconnectToGame
 } from "./online-matchmaking";
 
@@ -291,6 +291,17 @@ export async function registerRoutes(
       return res.status(400).json({ message: "gameId and playerId required" });
     }
     resignOnlineGame(gameId, playerId);
+    res.json({ ok: true });
+  });
+
+  app.post("/api/online/rtc", (req, res) => {
+    const { gameId, playerId, data } = req.body ?? {};
+    if (!gameId || !playerId || typeof data !== "object" || data === null) {
+      return res.status(400).json({ message: "gameId, playerId and data required" });
+    }
+    if (JSON.stringify(data).length > 20000) return res.status(413).json({ message: "Too big" });
+    const result = relayCallSignal(gameId, playerId, data);
+    if (!result.success) return res.status(400).json({ message: result.error });
     res.json({ ok: true });
   });
 

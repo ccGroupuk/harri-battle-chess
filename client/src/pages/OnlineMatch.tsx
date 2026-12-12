@@ -21,6 +21,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useClaimXp } from "@/hooks/use-xp";
 import { celebrateWin, mournLoss } from "@/lib/celebrate";
 import { useAuth } from "@/hooks/use-auth";
+import { VideoCall } from "@/components/VideoCall";
 
 type MatchPhase = "idle" | "seeking" | "matched" | "playing" | "ended";
 
@@ -61,6 +62,8 @@ export default function OnlineMatch() {
   const [gameResult, setGameResult] = useState<{ reason: string; winner?: string } | null>(null);
   // Who has pressed Draw since the last move (a draw needs both players)
   const [drawOffers, setDrawOffers] = useState<string[]>([]);
+  // Friend matches (from a challenge) get a video chat window
+  const [isFriendMatch, setIsFriendMatch] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
 
@@ -283,10 +286,19 @@ export default function OnlineMatch() {
       setTurn(t);
       setClocks({ white: data.whiteTime, black: data.blackTime });
       setGameResult(null);
+      setIsFriendMatch(!!data.friendly);
       setPhase("playing");
     });
 
+    // Video call messages from your friend
+    es.addEventListener("rtc", (e) => {
+      try {
+        window.dispatchEvent(new CustomEvent("hbc-rtc", { detail: JSON.parse(e.data) }));
+      } catch {}
+    });
+
     es.addEventListener("matched", (e) => {
+      setIsFriendMatch(false);
       const data = JSON.parse(e.data);
       setGameInfo({
         gameId: data.gameId,
@@ -813,6 +825,14 @@ export default function OnlineMatch() {
           )}
         </div>
       </div>
+      {isFriendMatch && gameInfo && (phase === "playing" || phase === "ended") && (
+        <VideoCall
+          gameId={gameInfo.gameId}
+          playerId={playerId.current}
+          myColor={gameInfo.myColor === "b" ? "b" : "w"}
+          friendName={gameInfo.opponentName}
+        />
+      )}
     </div>
   );
 }
