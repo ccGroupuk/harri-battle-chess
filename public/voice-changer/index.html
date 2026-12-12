@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice changer game</title>
+<meta name="claude:search" content="A voice changer game: listen to a mystery voice played through a silly effect and guess whether it is chipmunk, robot, giant, alien, underwater, telephone and more, scoring points and building streaks over ten rounds. A studio mode lets you record or upload your own voice and play it through every effect with a pitch slider. Styled as a chunky cobalt-blue arcade voice machine with a talking speaker face and an oscilloscope screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1a1606);--ink:light-dark(#141414,#f6f2e4);--blue:#2747d6;--blue2:#1b33a8;--pink:#ff4f8b;--yel:#ffd23f;--card:light-dark(#fff,#262212);--line:light-dark(#141414,#f6f2e4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.disp{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--pink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1240px;margin:0 auto;padding:24px 16px 8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,52px)}
+header p{margin:4px 0 0;max-width:60ch}
+.tabs{display:flex;gap:8px}
+.tabs button{min-height:44px;padding:8px 18px;border:3px solid var(--line);border-radius:999px;background:var(--card);font-weight:700}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header>
+  <div>
+    <h1>Voice changer game</h1>
+    <p>Hear a mystery voice, guess the effect, chase a streak. Then load your own voice in the studio and mangle it.</p>
+  </div>
+  <div class="tabs" role="tablist">
+    <button id="tGame" role="tab" aria-selected="true">Guess the voice</button>
+    <button id="tStudio" role="tab" aria-selected="false">Studio</button>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.machine{background:var(--blue);border:4px solid #141414;border-radius:28px;padding:20px;color:#fff;box-shadow:10px 10px 0 #141414;position:relative}
+.face{display:block;width:100%;max-width:300px;margin:0 auto}
+.screen{margin-top:14px;background:#0d1550;border:4px solid #141414;border-radius:16px;overflow:hidden}
+.screen canvas{display:block;width:100%;height:110px}
+.readout{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;background:#0d1550;color:var(--yel);font:500 14px/1.3 Rubik,sans-serif;border-top:2px solid #26318a}
+.big{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+.big button{flex:1 1 140px;min-height:56px;border:3px solid #141414;border-radius:16px;font-weight:700;font-size:17px;background:var(--yel);color:#141414;box-shadow:0 5px 0 #141414;transition:transform .08s,box-shadow .08s}
+.big button:active{transform:translateY(4px);box-shadow:0 1px 0 #141414}
+.big button.alt{background:#fff}
+.big button:disabled{opacity:.5;cursor:default}
+.grille{display:grid;grid-template-columns:repeat(14,1fr);gap:6px;margin-top:18px}
+.grille i{aspect-ratio:1;border-radius:50%;background:var(--blue2)}
+</style>
+<main>
+  <section class="machine" aria-label="Voice machine">
+    <svg class="face" viewBox="0 0 300 170" aria-hidden="true">
+      <rect x="10" y="8" width="280" height="154" rx="36" fill="#fff" stroke="#141414" stroke-width="5"/>
+      <g id="eyes">
+        <ellipse cx="100" cy="64" rx="17" ry="22" fill="#141414"/><ellipse cx="200" cy="64" rx="17" ry="22" fill="#141414"/>
+        <circle cx="106" cy="56" r="6" fill="#fff"/><circle cx="206" cy="56" r="6" fill="#fff"/>
+      </g>
+      <circle cx="62" cy="104" r="13" fill="#ff4f8b" opacity=".55"/><circle cx="238" cy="104" r="13" fill="#ff4f8b" opacity=".55"/>
+      <ellipse id="mouth" cx="150" cy="118" rx="30" ry="4" fill="#141414"/>
+      <ellipse id="tongue" cx="150" cy="124" rx="14" ry="0" fill="#ff4f8b"/>
+    </svg>
+    <div class="screen">
+      <canvas id="scope"></canvas>
+      <div class="readout"><span id="rLeft">Ready</span><span id="rRight"></span></div>
+    </div>
+    <div class="big">
+      <button id="playBtn">▶ Play mystery voice</button>
+      <button id="origBtn" class="alt" hidden>Hear the original</button>
+    </div>
+    <div class="grille" aria-hidden="true" id="grille"></div>
+  </section>
+
+<style>
+.panel{background:var(--card);border:4px solid var(--line);border-radius:24px;padding:20px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.stat{border:3px solid var(--line);border-radius:14px;padding:8px 12px}
+.stat b{display:block;font:400 30px/1 Bungee,sans-serif}
+.stat span{font-size:14px}
+.q{font-size:20px;font-weight:700;margin:0 0 12px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{min-height:64px;text-align:left;padding:10px 14px;border:3px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;display:flex;flex-direction:column;gap:2px;transition:transform .08s}
+.opt small{font-weight:400;font-size:14px;opacity:.75}
+.opt:hover:not(:disabled){transform:translateY(-2px)}
+.opt.right{background:#2fbf71;color:#08140d;border-color:#141414}
+.opt.wrong{background:var(--pink);color:#141414;border-color:#141414}
+.opt:disabled{cursor:default}
+.msg{min-height:28px;margin:14px 0 0;font-weight:500}
+.next{margin-top:12px;min-height:48px;padding:8px 22px;border:3px solid var(--line);border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700}
+.bar{height:12px;border:3px solid var(--line);border-radius:999px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;background:var(--pink);width:0;transition:width .3s}
+.end{text-align:center;padding:12px 0}
+.end h2{font-size:clamp(30px,5vw,44px);margin:6px 0}
+</style>
+  <section class="panel" id="gamePanel">
+    <div class="stats">
+      <div class="stat"><b id="sRound">1/10</b><span>Round</span></div>
+      <div class="stat"><b id="sScore">0</b><span>Score</span></div>
+      <div class="stat"><b id="sStreak">0</b><span>Streak</span></div>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <div id="gameBody">
+      <p class="q">Press play, then pick the effect you hear.</p>
+      <div class="opts" id="opts"></div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <button class="next" id="nextBtn" hidden>Next round →</button>
+    </div>
+    <div id="endBody" class="end" hidden>
+      <p>Final score</p>
+      <h2 id="endScore">0</h2>
+      <p id="endRank" class="q"></p>
+      <p id="endNote"></p>
+      <button class="next" id="againBtn">Play again</button>
+    </div>
+  </section>
+
+<style>
+.fx{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.fx button{min-height:64px;text-align:left;padding:10px 14px;border:3px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;display:flex;flex-direction:column;gap:2px}
+.fx button small{font-weight:400;font-size:14px;opacity:.75}
+.fx button.on{background:var(--blue);color:#fff}
+.src{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.src button,.up{min-height:44px;padding:6px 14px;border:3px solid var(--line);border-radius:999px;background:var(--card);font-weight:500;display:inline-flex;align-items:center}
+.src button.on{background:var(--ink);color:var(--bg)}
+.up{background:var(--pink);color:#141414;border-color:#141414;cursor:pointer;font-weight:700}
+.up input{position:absolute;opacity:0;width:1px;height:1px}
+.slide{display:flex;align-items:center;gap:12px;margin:18px 0 6px;flex-wrap:wrap}
+.slide input{flex:1 1 200px;accent-color:var(--pink);height:44px}
+.recrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.rec{min-height:56px;padding:8px 22px;border:3px solid #141414;border-radius:999px;background:#e8202f;color:#fff;font-weight:700;font-size:17px;display:inline-flex;align-items:center;gap:10px;box-shadow:0 5px 0 #141414}
+.rec:active{transform:translateY(4px);box-shadow:0 1px 0 #141414}
+.rec .dot{width:16px;height:16px;border-radius:50%;background:#fff}
+.rec.on .dot{border-radius:3px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+.note{font-size:14px;opacity:.8;margin:8px 0 0}
+h2.sec{font-size:22px;margin:0 0 10px}
+</style>
+  <section class="panel" id="studioPanel" hidden>
+    <h2 class="sec">Pick a voice</h2>
+    <div class="src" id="srcs"></div>
+    <div class="recrow">
+      <button class="rec" id="recBtn"><span class="dot"></span><span id="recLbl">Record your voice</span></button>
+      <label class="up">＋ Upload a clip<input type="file" id="file" accept="audio/*"></label>
+      <input type="file" id="capFile" accept="audio/*" capture="user" hidden>
+    </div>
+    <p class="note" id="upNote">Press record, say something silly (up to 15 seconds), then press stop. Your clip stays in this page and also joins the guessing game.</p>
+    <h2 class="sec" style="margin-top:20px">Tap an effect</h2>
+    <div class="fx" id="fxGrid"></div>
+    <div class="slide">
+      <label for="pitch"><b>Extra pitch</b></label>
+      <input type="range" id="pitch" min="0.5" max="2" step="0.05" value="1">
+      <output id="pitchOut">1.00×</output>
+    </div>
+  </section>
+</main>
+
+<script src="clips.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const NAMES=['Mystery host','Game announcer','Quick brown fox','Mic check'];
+const curve=k=>{const n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i*2/n-1;c[i]=(3+k)*x*20*(Math.PI/180)/(Math.PI+k*Math.abs(x))}return c};
+const filt=(oc,type,f,q)=>{const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;return b};
+const lfo=(oc,f,depth,param)=>{const o=oc.createOscillator(),g=oc.createGain();o.frequency.value=f;g.gain.value=depth;o.connect(g);g.connect(param);o.start();return o};
+const ring=(oc,inp,f)=>{const g=oc.createGain();g.gain.value=0;const o=oc.createOscillator();o.frequency.value=f;o.connect(g.gain);inp.connect(g);o.start();return g};
+const impulse=(oc,sec,decay)=>{const n=Math.floor(oc.sampleRate*sec),b=oc.createBuffer(2,n,oc.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}return b};
+
+const FX=[
+ {id:'plain',name:'Original',d:'No effect',build:(oc,s,o)=>s.connect(o)},
+ {id:'chip',name:'Chipmunk',d:'Sped up and squeaky',rate:1.7,build:(oc,s,o)=>s.connect(o)},
+ {id:'giant',name:'Giant',d:'Slow and deep',rate:.62,build:(oc,s,o)=>s.connect(o)},
+ {id:'robot',name:'Robot',d:'Metal buzz',build:(oc,s,o)=>{const r=ring(oc,s,55),d=oc.createDelay(),fb=oc.createGain();d.delayTime.value=.011;fb.gain.value=.55;r.connect(o);r.connect(d);d.connect(fb);fb.connect(d);d.connect(o)}},
+ {id:'alien',name:'Alien',d:'From another planet',rate:1.18,build:(oc,s,o)=>{const d=oc.createDelay();d.delayTime.value=.01;lfo(oc,9,.004,d.delayTime);s.connect(d);const r=ring(oc,d,330);r.connect(o);d.connect(o)}},
+ {id:'cave',name:'Cave echo',d:'Hello-ello-ello',tail:2.2,build:(oc,s,o)=>{const d=oc.createDelay(1),fb=oc.createGain(),lp=filt(oc,'lowpass',2200);d.delayTime.value=.3;fb.gain.value=.55;s.connect(o);s.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(o)}},
+ {id:'phone',name:'Telephone',d:'Tinny old line',build:(oc,s,o)=>{const a=filt(oc,'highpass',500),b=filt(oc,'lowpass',3000),w=oc.createWaveShaper();w.curve=curve(40);s.connect(a);a.connect(b);b.connect(w);w.connect(o)}},
+ {id:'water',name:'Underwater',d:'Blub blub',build:(oc,s,o)=>{const d=oc.createDelay();d.delayTime.value=.02;lfo(oc,1.6,.006,d.delayTime);const lp=filt(oc,'lowpass',550,6);lfo(oc,3,220,lp.frequency);s.connect(d);d.connect(lp);lp.connect(o)}},
+ {id:'back',name:'Backwards',d:'Played in reverse',reverse:true,build:(oc,s,o)=>s.connect(o)},
+ {id:'ghost',name:'Ghost',d:'Spooky hall',rate:.88,tail:3,build:(oc,s,o)=>{const c=oc.createConvolver();c.buffer=impulse(oc,3,2.5);const w=oc.createGain();w.gain.value=1.4;const dry=oc.createGain();dry.gain.value=.35;s.connect(c);c.connect(w);w.connect(o);s.connect(dry);dry.connect(o)}},
+ {id:'mega',name:'Megaphone',d:'Loud and crunchy',build:(oc,s,o)=>{const b=filt(oc,'bandpass',1600,1.2),w=oc.createWaveShaper();w.curve=curve(250);s.connect(b);b.connect(w);w.connect(o)}},
+ {id:'wobble',name:'Wobbly',d:'Seasick vibrato',build:(oc,s,o)=>{const d=oc.createDelay();d.delayTime.value=.012;lfo(oc,6.5,.0045,d.delayTime);s.connect(d);d.connect(o)}},
+];
+const GAMEFX=FX.filter(f=>f.id!=='plain');
+
+let ctx,an,cur,raw=[],custom=[],cache=new Map();
+const ensure=()=>{if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();an=ctx.createAnalyser();an.fftSize=2048;an.connect(ctx.destination)}if(ctx.state==='suspended')ctx.resume();return ctx};
+const b64=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
+const decode=ab=>new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+async function sources(){ensure();if(!raw.length)raw=await Promise.all(CLIPS.map(c=>decode(b64(c))));return raw.concat(custom.map(c=>c.buf))}
+const srcName=i=>i<NAMES.length?NAMES[i]:custom[i-NAMES.length].name;
+
+function reversed(b){const r=ctx.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c).slice();d.reverse();r.copyToChannel?r.copyToChannel(d,c):r.getChannelData(c).set(d)}return r}
+async function render(srcIdx,fx,pitch=1){
+  const key=srcIdx+'|'+fx.id+'|'+pitch;if(cache.has(key))return cache.get(key);
+  const all=await sources();let b=all[srcIdx];if(fx.reverse)b=reversed(b);
+  const rate=(fx.rate||1)*pitch,sr=b.sampleRate,len=Math.ceil((b.duration/rate+(fx.tail||0))*sr);
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OAC(1,len,sr);
+  const s=oc.createBufferSource();s.buffer=b;s.playbackRate.value=rate;const o=oc.createGain();o.connect(oc.destination);
+  fx.build(oc,s,o);s.start(0);
+  const out=await new Promise(res=>{oc.oncomplete=e=>res(e.renderedBuffer);const p=oc.startRendering();if(p&&p.then)p.then(res)});
+  const d=out.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}
+  if(pk>0){const g=.9/pk;for(let i=0;i<d.length;i++)d[i]*=g}
+  cache.set(key,out);return out;
+}
+function stop(){if(cur){cur.onended=null;try{cur.stop()}catch(e){}cur=null}}
+function play(buf,label){stop();const s=ctx.createBufferSource();s.buffer=buf;s.connect(an);s.start();cur=s;$('rLeft').textContent='● '+label;s.onended=()=>{if(cur===s){cur=null;$('rLeft').textContent='Ready'}}}
+
+/* scope + face */
+const cv=$('scope'),g2=cv.getContext('2d'),mouth=$('mouth'),tongue=$('tongue'),eyes=$('eyes');
+let data;
+function draw(){
+  const w=cv.clientWidth,h=cv.clientHeight,dpr=devicePixelRatio||1;
+  if(cv.width!==w*dpr){cv.width=w*dpr;cv.height=h*dpr}
+  g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,w,h);
+  g2.strokeStyle='#26318a';g2.lineWidth=1;for(let x=0;x<w;x+=24){g2.beginPath();g2.moveTo(x,0);g2.lineTo(x,h);g2.stroke()}
+  let lvl=0;g2.strokeStyle='#ff4f8b';g2.lineWidth=3;g2.beginPath();
+  if(an&&cur){if(!data)data=new Float32Array(an.fftSize);an.getFloatTimeDomainData(data);
+    for(let i=0;i<data.length;i+=4){const x=i/data.length*w,y=h/2+data[i]*h*.45;i?g2.lineTo(x,y):g2.moveTo(x,y);lvl=Math.max(lvl,Math.abs(data[i]))}}
+  else{const t=performance.now()/600;for(let x=0;x<=w;x+=4){const y=h/2+Math.sin(x/30+t)*2;x?g2.lineTo(x,y):g2.moveTo(x,y)}}
+  g2.stroke();
+  const ry=4+Math.min(lvl,1)*30;mouth.setAttribute('ry',ry);tongue.setAttribute('ry',Math.max(0,ry-14)*.6);
+  eyes.setAttribute('transform',lvl>.05?`translate(0 ${-lvl*4})`:'');
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+$('grille').innerHTML='<i></i>'.repeat(28);
+
+/* game */
+const ROUNDS=10;let G;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function newGame(){G={round:0,score:0,streak:0,best:0,right:0};$('endBody').hidden=true;$('gameBody').hidden=false;nextRound()}
+async function nextRound(){
+  G.round++;G.plays=0;G.done=false;
+  const n=NAMES.length+custom.length;G.src=custom.length&&Math.random()<.5?NAMES.length+(Math.random()*custom.length|0):Math.random()*n|0;
+  G.fx=GAMEFX[Math.random()*GAMEFX.length|0];
+  const count=G.round>6?6:4;
+  G.opts=shuffle([G.fx,...shuffle(GAMEFX.filter(f=>f!==G.fx)).slice(0,count-1)]);
+  $('opts').innerHTML=G.opts.map((f,i)=>`<button class="opt" data-i="${i}">${f.name}<small>${f.d}</small></button>`).join('');
+  $('msg').textContent=G.round>6?'Bonus rounds: six choices now.':'';$('nextBtn').hidden=true;$('origBtn').hidden=true;
+  $('playBtn').textContent='▶ Play mystery voice';
+  $('rRight').textContent='';stats();
+}
+function stats(){$('sRound').textContent=G.round+'/'+ROUNDS;$('sScore').textContent=G.score;$('sStreak').textContent=G.streak;$('prog').style.width=((G.round-(G.done?0:1))/ROUNDS*100)+'%'}
+async function playMystery(){
+  ensure();const btn=$('playBtn');btn.disabled=true;$('rLeft').textContent='Mangling…';
+  try{const b=await render(G.src,G.fx);G.plays++;play(b,G.done?G.fx.name:'Mystery voice');$('playBtn').textContent='↻ Play again';$('rRight').textContent=G.done?srcName(G.src):'Listens: '+G.plays}
+  catch(e){$('rLeft').textContent='Could not play that clip'}
+  btn.disabled=false;
+}
+function answer(i){
+  if(G.done||!G.plays){if(!G.plays)$('msg').textContent='Listen first: press the play button.';return}
+  G.done=true;const pick=G.opts[i],ok=pick===G.fx;
+  document.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(G.opts[j]===G.fx)b.classList.add('right');else if(j==i)b.classList.add('wrong')});
+  if(ok){G.streak++;G.right++;G.best=Math.max(G.best,G.streak);const pts=(G.plays===1?100:70)+(G.streak>1?(G.streak-1)*20:0);G.score+=pts;
+    $('msg').textContent=`Correct! +${pts}`+(G.streak>1?` (streak ×${G.streak})`:'')+(G.plays===1?' · first-listen bonus':'');}
+  else{G.streak=0;$('msg').textContent=`Nope, that was ${G.fx.name}.`}
+  $('origBtn').hidden=false;$('nextBtn').hidden=false;$('nextBtn').textContent=G.round>=ROUNDS?'See results →':'Next round →';$('rRight').textContent=srcName(G.src);stats();$('nextBtn').focus();
+}
+function finish(){
+  stop();$('gameBody').hidden=true;$('endBody').hidden=false;$('endScore').textContent=G.score;
+  const r=G.right;$('endRank').textContent=r>=9?'Golden ears':r>=7?'Sound wizard':r>=5?'Sharp listener':r>=3?'Getting there':'Who said that?';
+  $('endNote').textContent=`${r} of ${ROUNDS} right · best streak ${G.best}`;
+  try{const b=+localStorage.getItem('vcg-best')||0;if(G.score>b){localStorage.setItem('vcg-best',G.score);$('endNote').textContent+=' · new personal best!'}else $('endNote').textContent+=` · personal best ${b}`}catch(e){}
+  $('prog').style.width='100%';
+}
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b)answer(+b.dataset.i)});
+$('nextBtn').addEventListener('click',()=>G.round>=ROUNDS?finish():nextRound());
+$('againBtn').addEventListener('click',newGame);
+$('origBtn').addEventListener('click',async()=>{ensure();play(await render(G.src,FX[0]),'Original')});
+
+/* studio */
+let mode='game',S={src:0,fx:FX[0]};
+function renderSrcs(){const n=NAMES.length+custom.length;$('srcs').innerHTML=Array.from({length:n},(_,i)=>`<button data-i="${i}" class="${i===S.src?'on':''}"></button>`).join('');
+  $('srcs').querySelectorAll('button').forEach((b,i)=>b.textContent=srcName(i))}
+$('fxGrid').innerHTML=FX.map((f,i)=>`<button data-i="${i}">${f.name}<small>${f.d}</small></button>`).join('');
+async function studioPlay(){ensure();const p=+$('pitch').value;$('rLeft').textContent='Mangling…';
+  document.querySelectorAll('#fxGrid button').forEach(b=>b.classList.toggle('on',FX[+b.dataset.i]===S.fx));
+  try{play(await render(S.src,S.fx,p),S.fx.name);$('rRight').textContent=srcName(S.src)}catch(e){$('rLeft').textContent='Could not play that clip'}}
+$('fxGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.fx=FX[+b.dataset.i];studioPlay()}});
+$('srcs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.src=+b.dataset.i;renderSrcs();studioPlay()}});
+$('pitch').addEventListener('input',()=>$('pitchOut').textContent=(+$('pitch').value).toFixed(2)+'×');
+$('pitch').addEventListener('change',studioPlay);
+async function addClip(ab,kind){ensure();$('upNote').textContent='Loading your clip…';
+  try{await sources();const buf=await decode(ab);let d=buf;
+    if(buf.duration>20){const n=buf.sampleRate*20,c=ctx.createBuffer(1,n,buf.sampleRate);c.getChannelData(0).set(buf.getChannelData(0).subarray(0,n));d=c}
+    custom.push({name:(kind==='rec'?'Your recording ':'Your clip ')+(custom.length+1),buf:d});S.src=NAMES.length+custom.length-1;renderSrcs();
+    $('upNote').textContent=`Got it: ${custom[custom.length-1].name}${buf.duration>20?' (first 20 seconds)':''}. It now shows up in the guessing game too. Tap an effect!`;S.fx=FX[1];studioPlay()}
+  catch(err){$('upNote').textContent='That could not be read as audio. Try recording again, or upload an MP3, WAV, M4A or voice memo.'}}
+const onFile=async e=>{const f=e.target.files[0];if(f)await addClip(await f.arrayBuffer(),e.target.id==='capFile'?'rec':'up');e.target.value=''};
+$('file').addEventListener('change',onFile);$('capFile').addEventListener('change',onFile);
+
+/* recording */
+let rec=null,recTimer=0;
+const micAllowed=()=>{const p=document.permissionsPolicy||document.featurePolicy;try{return !p||p.allowsFeature('microphone')}catch(e){return true}};
+const canMic=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)&&micAllowed();
+function fallback(msg){$('upNote').textContent=msg;$('capFile').click()}
+function stopRec(){if(rec&&rec.state==='recording')rec.stop()}
+$('recBtn').addEventListener('click',async()=>{
+  if(rec&&rec.state==='recording'){stopRec();return}
+  ensure();stop();
+  if(!canMic()){fallback("This page isn't allowed to use the microphone here, so I've opened your device's recorder instead. On a computer, record with your voice recorder app and use Upload a clip.");return}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  catch(e){$('upNote').textContent="The microphone was blocked. Check your browser allows the mic, or record on your phone's voice recorder and use Upload a clip.";return}
+  const chunks=[];rec=new MediaRecorder(stream);
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=async()=>{clearInterval(recTimer);stream.getTracks().forEach(t=>t.stop());$('recBtn').classList.remove('on');$('recLbl').textContent='Record again';
+    const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});if(blob.size)await addClip(await blob.arrayBuffer(),'rec')};
+  rec.start();const t0=Date.now();$('recBtn').classList.add('on');$('rLeft').textContent='● Recording';
+  const tick=()=>{const s=Math.floor((Date.now()-t0)/1000);$('recLbl').textContent=`Stop (0:${String(s).padStart(2,'0')})`;if(s>=15)stopRec()};tick();recTimer=setInterval(tick,250);
+  $('upNote').textContent='Recording… say something silly, then press stop.';
+});
+
+function setMode(m){mode=m;stop();$('tGame').setAttribute('aria-selected',m==='game');$('tStudio').setAttribute('aria-selected',m==='studio');
+  $('gamePanel').hidden=m!=='game';$('studioPanel').hidden=m!=='studio';$('playBtn').hidden=m!=='game';$('origBtn').hidden=m!=='game'||!G.done;
+  if(m==='studio')renderSrcs();$('rRight').textContent=''}
+$('tGame').addEventListener('click',()=>setMode('game'));$('tStudio').addEventListener('click',()=>setMode('studio'));
+$('playBtn').addEventListener('click',playMystery);
+document.addEventListener('keydown',e=>{if(mode!=='game'||e.target.closest('input'))return;if(e.key===' '&&e.target===document.body){e.preventDefault();playMystery()}const n=+e.key;if(n>=1&&n<=G.opts.length&&!G.done)answer(n-1)});
+newGame();
+}
+</script>
+</body>
+</html>

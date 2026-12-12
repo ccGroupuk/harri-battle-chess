@@ -1,0 +1,16 @@
+{
+  "name": "harris-game-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Harri's Game Hub: Traprun, Voice Changer, Zoomies at Home, plus a link to Harri Battle Chess.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
