@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Harri's Game Hub</title>
-<meta name="claude:search" content="A game hub page that gathers browser games in one place: Harri Battle Chess, a chess battle game; Traprun, a build-then-race party platformer; Voice Changer, a guess-the-voice-effect game; and Zoomies at Home, a top-down dog arcade game. Each game has an illustrated logo card with chunky title lettering and a Play button that opens it. Chunky cards float on a starry purple-and-pink galaxy background, like a mini arcade or game launcher.">
+<meta name="claude:search" content="A game hub page that gathers browser games in one place: Harri Battle Chess, a chess battle game; Traprun, a build-then-race party platformer; Voice Changer, a guess-the-voice-effect game; Zoomies at Home, a top-down dog arcade game; and a Chat app for messages and video calls. Each game has an illustrated logo card with chunky title lettering and a Play button that opens it. Chunky cards float on a starry purple-and-pink galaxy background, like a mini arcade or game launcher.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -229,6 +229,35 @@ main{max-width:1240px;margin:0 auto;padding:20px 20px 56px;display:grid;grid-tem
       <div class="tags"><span>Arcade</span><span>Top-down</span><span>Keyboard and touch</span></div>
       <a class="play" href="/zoomies/">
         <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 1l14 8-14 8z" fill="currentColor"/></svg>Play
+      </a>
+    </div>
+  </article>
+  <article class="game">
+    <svg class="art" viewBox="0 0 320 200" role="img" aria-label="Chat logo: two speech bubbles and a green video camera">
+      <rect width="320" height="200" fill="#3d8bff"/>
+      <g fill="#fff" opacity=".12"><circle cx="30" cy="30" r="14"/><circle cx="290" cy="40" r="20"/><circle cx="270" cy="150" r="10"/><circle cx="40" cy="140" r="8"/></g>
+      <!-- back bubble -->
+      <path d="M150 34h104c12 0 20 8 20 20v40c0 12-8 20-20 20h-14l4 20-26-20h-68c-12 0-20-8-20-20V54c0-12 8-20 20-20z" fill="#ffc935" stroke="#2a1020" stroke-width="5" stroke-linejoin="round"/>
+      <g fill="#2a1020"><circle cx="178" cy="74" r="7"/><circle cx="202" cy="74" r="7"/><circle cx="226" cy="74" r="7"/></g>
+      <!-- front bubble -->
+      <path d="M56 70h96c12 0 20 8 20 20v32c0 12-8 20-20 20H96l-28 20 6-20H56c-12 0-20-8-20-20V90c0-12 8-20 20-20z" fill="#fff4e0" stroke="#2a1020" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M62 98h70M62 116h46" stroke="#2a1020" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+      <!-- green video camera -->
+      <g transform="translate(206 120)" stroke="#2a1020" stroke-width="4" stroke-linejoin="round">
+        <rect x="0" y="0" width="54" height="38" rx="9" fill="#3ccf6e"/>
+        <path d="M54 12l22-12v38l-22-12z" fill="#3ccf6e"/>
+        <circle cx="16" cy="13" r="4" fill="#fff" stroke="none"/>
+      </g>
+      <!-- wordmark -->
+      <text x="104" y="190" text-anchor="middle" font-size="34" fill="#2a1020" transform="translate(4 4)">CHAT</text>
+      <text x="104" y="190" text-anchor="middle" font-size="34" fill="#ffc935" stroke="#2a1020" stroke-width="7" stroke-linejoin="round" paint-order="stroke">CHAT</text>
+    </svg>
+    <div class="body">
+      <h2>Chat</h2>
+      <p>Pick a name, add your friends by their name, then send messages or start a video call.</p>
+      <div class="tags"><span>Messages</span><span>Video calls</span></div>
+      <a class="play" href="https://chat-web-production-97e2dbda.up.railway.app/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 1l14 8-14 8z" fill="currentColor"/></svg>Open
       </a>
     </div>
   </article>
