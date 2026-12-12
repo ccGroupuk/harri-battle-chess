@@ -7,7 +7,7 @@
     return new Promise((resolve, reject) => {
       let ws, id = null, peers = [], mine = {}, done = false, left = false, tries = 0;
       const subs = new Set();
-      const view = () => peers.map(p => ({ peer: p.peer, presence: p.presence || {}, sameTab: p.peer === id }));
+      const view = () => peers.map(p => ({ peer: p.peer, presence: p.presence || {}, sameTab: p.peer === id, kind: 'viewer', guest: false }));
       const tell = () => { const v = view(); subs.forEach(f => { try { f(v); } catch (e) {} }); };
       const sendRaw = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
       const rm = {
