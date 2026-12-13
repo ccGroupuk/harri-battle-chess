@@ -68,6 +68,7 @@
 
     var bar = document.createElement('div');
     bar.id = 'hubBar'; bar.className = pos;
+    var lift = +((me && me.getAttribute('data-lift')) || 0); if (lift && pos.charAt(0) === 'b') bar.style.bottom = 'calc(env(safe-area-inset-bottom) + ' + (12 + lift) + 'px)';
     bar.innerHTML =
       (showHub ? '<a class="hbB" id="hbHome" href="' + base + '/" aria-label="Back to Harri\'s Game Hub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10" fill="currentColor"/></svg><span>Hub</span></a>' : '') +
       '<button class="hbB" id="hbChat" type="button" aria-label="Open chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17h-9l-5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 5z" fill="currentColor"/></svg><span>Chat</span><em class="hbDot" id="hbDot"></em></button>' +
