@@ -9,7 +9,8 @@
   var mini = !!(me && me.getAttribute('data-mini') === '1'); // just the Hub button (for games on other sites)
   var showFriends = !(me && me.getAttribute('data-friends') === '0') && !base; // friend lists belong to the hub site
   var COLS = ['#ff5a36', '#3d8bff', '#2fa85a', '#b26bff', '#ff4f8b', '#e08a00', '#139a98', '#8a5a3b'];
-  var GAMES = { hub: 'the hub', traprun: 'Traprun', 'voice-changer': 'Voice Changer', zoomies: 'Zoomies' };
+  var GAMES = { hub: 'the hub', traprun: 'Traprun', 'voice-changer': 'Voice Changer', zoomies: 'Zoomies', 'guess-character': 'Guess the Character' };
+  var ROOMS = { traprun: 1, 'guess-character': 1 }; // games with a 4-letter room friends can join
   var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function rnd(n, set) { var s = '', a = new Uint32Array(n); try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < n; i++) a[i] = Math.random() * 1e9; } for (var j = 0; j < n; j++) s += set[a[j] % set.length]; return s; }
@@ -174,11 +175,11 @@
     var fbody = $('hbFBody'), fdot = $('hbFDot');
     function placeText(s) {
       if (!s || !s.on) return 'Offline';
-      if (s.where === 'traprun' && s.room) return 'In Traprun room ' + s.room.toUpperCase();
+      if (ROOMS[s.where] && s.room) return 'In ' + GAMES[s.where] + ' room ' + s.room.toUpperCase();
       return s.where === 'hub' ? 'On the hub' : 'Playing ' + (GAMES[s.where] || 'a game');
     }
-    function joinUrl(s) { if (s.where === 'traprun' && s.room) return '/traprun/?join=' + s.room; return s.where === 'hub' ? '/' : '/' + s.where + '/'; }
     function setFDot() { if (!fdot) return; var n = requests.length; fdot.textContent = String(n); fdot.style.display = n ? 'block' : 'none'; }
+    function joinUrl(s) { if (ROOMS[s.where] && s.room) return '/' + s.where + '/?join=' + s.room; return s.where === 'hub' ? '/' : '/' + s.where + '/'; }
     function addFriend(code, nm, ok) {
       code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return 'Friend codes are 6 letters and numbers.';
@@ -239,7 +240,7 @@
         var w = el('div', 'who'); w.appendChild(el('b', '', f.name || f.code));
         w.appendChild(el('small', '', f.ok ? placeText(s) : 'Waiting for them to accept')); row.appendChild(w);
         if (f.ok && s.on) {
-          var here = s.where === WHERE && (s.where !== 'traprun' || !s.room || s.room === myRoom);
+          var here = s.where === WHERE && (!ROOMS[s.where] || !s.room || s.room === myRoom);
           if (!here) row.appendChild(btn('Join', 'sm g', function () { location.href = joinUrl(s); }));
           row.appendChild(btn('Invite', 'sm b', function (e) { invite(f, e.currentTarget); }));
         }
@@ -255,7 +256,7 @@
       send({ t: 'f:accept', to: r.code }); watch(); setFDot(); renderF();
     }
     function invite(f, b) {
-      if (WHERE === 'traprun' && !myRoom) { b.textContent = 'Make a room first'; return; }
+      if (ROOMS[WHERE] && !myRoom) { b.textContent = 'Make a room first'; return; }
       send({ t: 'f:invite', to: f.code }); b.textContent = 'Invited!'; b.disabled = true;
     }
     function toast(text, buttons, ms) {
@@ -295,7 +296,7 @@
         }
         else if (m.t === 'f:invite') {
           var s = { where: m.where, room: m.room };
-          var what = (m.where === 'traprun' && m.room) ? 'Traprun room ' + m.room.toUpperCase() : (m.where === 'hub' ? 'the hub' : GAMES[m.where] || 'a game');
+          var what = (ROOMS[m.where] && m.room) ? GAMES[m.where] + ' room ' + m.room.toUpperCase() : (m.where === 'hub' ? 'the hub' : GAMES[m.where] || 'a game');
           toast(m.from.name + ' invites you to ' + what + '!', [['Join', 'g', function () { location.href = joinUrl(s); }], ['No thanks', 'w']], 30000);
         }
         else if (m.t === 'f:err') { codeTaken = true; renderF(); }

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Guess the Character</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--plum:#2a1020;--sun:#ffc935;--cream:#fff4e0;--good:#3ccf6e;--bad:#ff5a5a;--mint:#7dffb0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:#fff;font:600 16px/1.45 Nunito,system-ui,sans-serif;background:#1a0b40 radial-gradient(ellipse at 50% 0,#5a2fc0,#2a1266 55%,#150836) fixed;display:flex;flex-direction:column;height:100dvh;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+h1,h2,.lil{font-family:'Lilita One',Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input{font:inherit;color:var(--plum)}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;flex:none}
+.top h1{font-size:22px;color:var(--sun);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){.top{padding-right:10px;gap:8px}.top h1{font-size:16px}}
+.round{width:40px;height:40px;border-radius:50%;border:3px solid var(--plum);background:var(--cream);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.round svg{width:20px;height:20px}
+:focus-visible{outline:4px solid #7fd3ff;outline-offset:2px}
+
+.card{background:var(--cream);color:var(--plum);border:4px solid var(--plum);border-radius:24px;box-shadow:6px 6px 0 #6b3cff;padding:20px}
+.btn{min-height:52px;padding:10px 22px;border-radius:16px;border:3px solid var(--plum);background:var(--sun);font:400 21px/1.1 'Lilita One',sans-serif;box-shadow:3px 3px 0 var(--plum);cursor:pointer}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--plum)}
+.btn.g{background:#8ee39b}.btn.w{background:#fff}.btn.sm{min-height:44px;font-size:17px;padding:6px 14px}
+.page{flex:1;overflow-y:auto;padding:8px 16px 28px;display:flex;justify-content:center;align-items:safe center}
+.page>.card{width:min(460px,100%);display:flex;flex-direction:column;gap:14px;flex:none}
+.page h2{font-size:30px}
+.page p{margin:0}
+label{font-weight:800;display:block}
+input{width:100%;height:50px;border:3px solid var(--plum);border-radius:14px;padding:0 14px;background:#fff;font-size:18px;margin-top:4px}
+.row{display:flex;gap:10px}.row>input{margin:0;flex:1}
+#codeIn{text-transform:uppercase;letter-spacing:5px;font:400 22px 'Lilita One',sans-serif}
+#codeIn::placeholder{letter-spacing:0;text-transform:none;font:600 16px Nunito,sans-serif}
+.how{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.how li{display:flex;gap:10px;align-items:center}
+.how b{flex:none;width:58px;text-align:center;background:var(--plum);color:var(--sun);border-radius:10px;padding:4px 0;font:400 18px 'Lilita One',sans-serif}
+.msg{background:#ffd9d2;border:2px solid var(--plum);border-radius:12px;padding:8px 12px;font-weight:800}
+.code{font:400 64px/1 'Lilita One',sans-serif;letter-spacing:8px;text-align:center;text-indent:8px;background:#fff;border:3px dashed var(--plum);border-radius:18px;padding:12px 0}
+.people{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.people li{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--plum);border-radius:12px;padding:8px 12px;font-weight:800}
+.people li.win{background:#ffe9a8;border-width:4px}
+.people .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.people .sc{font:400 22px 'Lilita One',sans-serif}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--plum);flex:none}
+.off{opacity:.45}
+
+/* ---- the game ---- */
+#play{flex:1;min-height:0;display:grid;gap:8px;padding:0 12px calc(env(safe-area-inset-bottom) + 10px);grid-template:auto minmax(0,1fr) auto auto auto/minmax(0,1fr)}
+.info{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
+.info .lil{font-size:19px;white-space:nowrap}
+.worth{background:var(--mint);color:var(--plum);border-radius:999px;border:2px solid var(--plum);padding:3px 12px;white-space:nowrap}
+.scene{position:relative;display:flex;justify-content:center;min-height:0}
+.scene::after{content:'';position:absolute;z-index:-1;left:-12px;right:-12px;bottom:0;height:13%;background:#6b3cff}
+.frame{position:relative;height:100%;aspect-ratio:7/9.6;max-width:100%;border:8px solid var(--sun);border-bottom-width:4px;border-radius:14px 14px 4px 4px;outline:4px solid var(--plum);outline-offset:-1px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#fff8dc,#ffd98a 60%,#f0a95c)}
+.frame::before{content:'';position:absolute;inset:auto 0 0;height:8%;background:#c9803f;border-top:3px solid var(--plum)}
+.who,.shadow{position:absolute;inset:0}
+.who svg,.shadow svg{position:absolute;left:0;right:0;bottom:2.5%;width:100%;height:94%}
+/* the shadow stays still while the door slides up past it: it moves down exactly as fast as the door moves up */
+.door,.shadow{transition:transform var(--spd,.5s) var(--ease,ease-out)}
+.door{position:absolute;inset:0;overflow:hidden;transform:translateY(calc(var(--open,0) * -100%));background:linear-gradient(115deg,#e9f7ff 0 18%,#cfe7f7 18.5% 42%,#e2f3fd 42.5% 55%,#c6e0f2 55.5%)}
+.shadow{transform:translateY(calc(var(--open,0) * 100%));filter:brightness(0) blur(var(--blur,5px));opacity:.62}
+.frost{position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .9 0 0 0 -.18'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");opacity:.75;box-shadow:inset 0 0 0 7px #8fb9d6,inset 0 0 0 10px var(--plum);border-bottom:5px solid var(--plum)}
+.handle{position:absolute;left:50%;bottom:13px;width:26%;height:11px;margin-left:-13%;border-radius:9px;background:var(--sun);border:3px solid var(--plum)}
+.shout{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-4deg);z-index:3;background:var(--sun);color:var(--plum);border:4px solid var(--plum);border-radius:18px;padding:8px 20px;font:400 clamp(24px,6.5vw,38px)/1.1 'Lilita One',sans-serif;text-align:center;box-shadow:5px 5px 0 var(--plum);width:max-content;max-width:96%;animation:pop .35s cubic-bezier(.3,1.8,.5,1)}
+.shout.low{top:auto;bottom:0;transform:translate(-50%,0) rotate(-2deg);animation:none}
+.shout.bad{background:#ff9a9a}.shout.good{background:var(--mint)}
+.shout small{display:block;font:800 15px Nunito,sans-serif}
+/* after a guess the sign fades, so you can keep looking at the clue */
+.shout.fade{animation:pop .35s cubic-bezier(.3,1.8,.5,1),gone .4s 1.7s forwards}
+@keyframes gone{to{opacity:0}}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.3) rotate(8deg)}}
+.time{height:14px;border-radius:9px;border:3px solid var(--plum);background:#fff3;overflow:hidden}
+.time i{display:block;height:100%;width:100%;background:var(--mint);transform-origin:left;transition:transform .12s linear}
+.time.low i{background:var(--bad)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{min-height:50px;border-radius:14px;border:3px solid var(--plum);background:var(--cream);font:400 18px/1.1 'Lilita One',sans-serif;padding:5px 8px;cursor:pointer;box-shadow:3px 3px 0 var(--plum)}
+.opt:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--plum)}
+.opt:disabled{cursor:default;opacity:.55}
+.opt.no{background:#ff9a9a;text-decoration:line-through;opacity:.7}.opt.yes{background:var(--good);opacity:1}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;min-height:40px}
+.chip{display:flex;align-items:center;gap:6px;background:#0005;border:2px solid #fff4;border-radius:999px;padding:4px 12px 4px 8px;font-weight:800;white-space:nowrap;flex:none}
+.chip.me{border-color:var(--sun)}.chip.right{background:#1f8a47}.chip.wrong{background:#a33}
+.chip b{font:400 18px 'Lilita One',sans-serif}.chip em{font-style:normal;color:var(--mint)}
+@media (min-width:700px){
+  #play{grid-template:auto auto auto minmax(0,1fr)/minmax(0,1.1fr) minmax(0,1fr);gap:12px 24px;max-width:1060px;width:100%;margin:0 auto;padding-bottom:20px}
+  .scene{grid-area:1/1/5/2}.info,.time,.opts,.chips{grid-column:2}
+  .chips{flex-wrap:wrap;align-content:flex-start;overflow-y:auto}
+}
+@media (min-width:700px) and (min-height:560px){.opt{min-height:66px;font-size:21px}.info .lil{font-size:26px}.opts{gap:12px}}
+.bit{position:fixed;top:-20px;width:11px;height:16px;z-index:9;pointer-events:none;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.door,.shadow{transition-duration:.01s}.shout{animation:none}.shout.fade{animation:gone .01s 2s forwards}.bit{display:none}}
+</style>
+</head>
+<body>
+<div class="top"><h1>Guess the Character</h1>
+  <button class="round" id="mute" type="button" aria-label="Turn sound off"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path id="cross" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="display:none"/></svg></button>
+</div>
+
+<section class="page" id="home">
+  <div class="card">
+    <h2>Who's behind the door?</h2>
+    <ul class="how">
+      <li><b>100</b> Round 1: you only see their shadow.</li>
+      <li><b>60</b> Round 2: the door slides up. You see their feet!</li>
+      <li><b>30</b> Round 3: up to their tummy.</li>
+    </ul>
+    <p>First to guess gets 50 extra points. Guess wrong and you sit out until the next round.</p>
+    <p class="msg" id="homeMsg" role="alert" hidden></p>
+    <label>Your name<input id="nameIn" maxlength="14" autocomplete="off" placeholder="Type your name"></label>
+    <button class="btn" id="bMake" type="button">Play with friends</button>
+    <form class="row" id="joinF"><input id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Got a room code?" aria-label="Room code"><button class="btn g" type="submit">Join</button></form>
+    <button class="btn w" id="bSolo" type="button">Play on my own</button>
+  </div>
+</section>
+
+<section class="page" id="lobby" hidden>
+  <div class="card">
+    <h2>Your room</h2>
+    <p>Tell your friends this code, or send them the link.</p>
+    <div class="code" id="code"></div>
+    <button class="btn w sm" id="bCopy" type="button">Copy the link</button>
+    <ul class="people" id="lobbyList"></ul>
+    <button class="btn" id="bStart" type="button">Start the game</button>
+    <p id="lobbyWait"></p>
+    <button class="btn w sm bLeave" type="button">Leave</button>
+  </div>
+</section>
+
+<section id="play" hidden>
+  <div class="info"><span class="lil" id="roundTxt"></span><span class="worth" id="worth"></span></div>
+  <div class="scene">
+    <div class="frame" id="frame">
+      <div class="who" id="who"></div>
+      <div class="door" id="door"><div class="shadow" id="shadow"></div><div class="frost"></div><div class="handle"></div></div>
+    </div>
+    <div class="shout" id="shout" role="status" hidden></div>
+  </div>
+  <div class="time" id="time"><i></i></div>
+  <div class="opts" id="opts"></div>
+  <div class="chips" id="chips"></div>
+</section>
+
+<section class="page" id="end" hidden>
+  <div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endSub"></p>
+    <ul class="people" id="endList"></ul>
+    <button class="btn" id="bAgain" type="button">Play again</button>
+    <p id="endWait"></p>
+    <button class="btn w sm bLeave" type="button">Leave</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } };
+  const sess = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { return null; } };
+  const COLS = ['#ff5a36', '#3d8bff', '#3ccf6e', '#b26bff', '#ff4f8b', '#ffc935', '#23b5a8', '#c98b4e', '#8fd16a', '#7df0ff'];
+  const OPEN = [0, .245, .5]; // how far up the door goes in each round
+  const ROUND = ['the shadow', 'the feet', 'the tummy'];
+
+  // ---------- sound ----------
+  let ac = null, muted = store('gcMute') === '1';
+  addEventListener('pointerdown', () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} });
+  function tone(f, at, len, type, vol, to) {
+    if (!ac || muted || document.hidden) return;
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(vol || .15, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+  }
+  const sfx = {
+    tick: () => tone(660, 0, .1), door: () => { tone(90, 0, .7, 'sawtooth', .07, 260); tone(520, .65, .12, 'square', .05); },
+    right: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .08, .25)), wrong: () => tone(200, 0, .45, 'sawtooth', .12, 80),
+    other: () => tone(880, 0, .12, 'sine', .1), ta: () => [392, 523, 659].forEach(f => tone(f, 0, .6, 'triangle', .09)),
+    win: () => [523, 523, 523, 698, 880, 1047].forEach((f, i) => tone(f, i * .13, .35))
+  };
+  function showMute() { $('waves').style.display = muted ? 'none' : ''; $('cross').style.display = muted ? '' : 'none'; $('mute').setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off'); }
+  $('mute').onclick = () => { muted = !muted; store('gcMute', muted ? '1' : '0'); showMute(); }; showMute();
+
+  function confetti(n) {
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('i'); b.className = 'bit'; b.style.left = Math.random() * 100 + 'vw'; b.style.background = COLS[i % COLS.length]; b.style.animationDelay = Math.random() * .7 + 's';
+      document.body.appendChild(b); setTimeout(() => b.remove(), 3300);
+    }
+  }
+
+  // ---------- connection ----------
+  // the key is this tab's seat in the room, so a dropped phone or a refresh gets its score back
+  let key = sess('gcKey');
+  if (!key) { const a = new Uint8Array(12); crypto.getRandomValues(a); key = [...a].map(x => (x % 36).toString(36)).join(''); sess('gcKey', key); }
+  let ws = null, room = null, first = null, ping = null, tries = 0, retry = null, st = null, hubRoom = null;
+  const raw = o => { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; };
+  function send(o) { if (!raw(o)) { first = o; connect(); } }
+  function connect() {
+    if (ws && ws.readyState < 2) return;
+    clearTimeout(retry);
+    const s = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    s.onopen = () => {
+      tries = 0; clearInterval(ping); ping = setInterval(() => raw({ t: 'ping' }), 10000);
+      if (first) { raw(first); first = null; } else if (room) raw({ t: 'g:join', code: room, key, name: myName() });
+    };
+    s.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.t === 'g:state') show(m); else if (m.t === 'g:door') putIn(m.svg);
+      else if (m.t === 'g:err') goHome({ noroom: "That room isn't open. Check the code, or make a new one.", full: 'That room is full.', busy: 'Too many games right now. Try again in a minute.', elsewhere: 'You opened this game in another tab.' }[m.why] || 'Something went wrong. Try again.');
+    };
+    s.onclose = () => {
+      clearInterval(ping); if (ws !== s) return;
+      if (!room && !first) return;
+      if (tries++ > 12) return goHome('Lost the connection. Check your wifi and try again.');
+      if (st && st.phase !== 'end') shout('Reconnecting…');
+      retry = setTimeout(connect, Math.min(500 * tries, 4000));
+    };
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && room && ws && ws.readyState > 1) { tries = 0; connect(); } });
+
+  // ---------- screens ----------
+  function screen(id) { ['home', 'lobby', 'play', 'end'].forEach(s => { $(s).hidden = s !== id; }); }
+  function tellHub(code) { if (code === hubRoom) return; hubRoom = code; dispatchEvent(new CustomEvent('hubroom', { detail: code })); }
+  function goHome(msg) {
+    room = null; st = null; first = null; sess('gcRoom', null); tellHub(null); screen('home'); setOpen(0, true); putIn('');
+    $('homeMsg').hidden = !msg; $('homeMsg').textContent = msg || '';
+  }
+  const myName = () => $('nameIn').value.replace(/\s+/g, ' ').trim();
+  function needName() {
+    const n = myName();
+    if (!n) { $('homeMsg').hidden = false; $('homeMsg').textContent = 'Type your name first.'; $('nameIn').focus(); return false; }
+    store('gcName', n); if (!store('hubChatName')) store('hubChatName', n);
+    $('homeMsg').hidden = true; return true;
+  }
+  $('nameIn').value = store('gcName') || (store('hubChatName') || '').slice(0, 14);
+  $('bMake').onclick = () => { if (needName()) send({ t: 'g:create', key, name: myName() }); };
+  $('bSolo').onclick = () => { if (!myName()) $('nameIn').value = 'Me'; if (needName()) send({ t: 'g:create', solo: true, key, name: myName() }); };
+  $('joinF').onsubmit = e => {
+    e.preventDefault(); const c = $('codeIn').value.toLowerCase().replace(/[^a-z]/g, '');
+    if (!needName()) return;
+    if (c.length !== 4) { $('homeMsg').hidden = false; $('homeMsg').textContent = 'Room codes are 4 letters.'; $('codeIn').focus(); return; }
+    send({ t: 'g:join', code: c, key, name: myName() });
+  };
+  $('bStart').onclick = $('bAgain').onclick = () => raw({ t: 'g:start' });
+  document.querySelectorAll('.bLeave').forEach(b => { b.onclick = () => { raw({ t: 'g:leave' }); goHome(); }; });
+  $('bCopy').onclick = () => {
+    const link = location.origin + location.pathname + '?join=' + room, b = $('bCopy');
+    const done = () => { b.textContent = 'Copied! Now paste it to your friends'; setTimeout(() => { b.textContent = 'Copy the link'; }, 2500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, () => { b.textContent = link; }); else b.textContent = link;
+  };
+
+  // ---------- the door ----------
+  let clearT = null;
+  function putIn(svg) { clearTimeout(clearT); $('who').innerHTML = svg; $('shadow').innerHTML = svg; }
+  function setOpen(o, quick) {
+    const f = $('frame').style;
+    f.setProperty('--spd', quick ? '.5s' : '1.1s'); f.setProperty('--ease', quick ? 'ease-in' : 'cubic-bezier(.35,1.25,.5,1)');
+    f.setProperty('--open', o);
+  }
+  function shout(t, cls, small) {
+    const s = $('shout'); if (!t) { s.hidden = true; return; }
+    const id = t + cls + small; if (!s.hidden && s.dataset.id === id) return;
+    s.dataset.id = id; s.className = 'shout ' + (cls || ''); s.textContent = t;
+    if (small) { const e = document.createElement('small'); e.textContent = small; s.appendChild(e); }
+    s.hidden = true; void s.offsetWidth; s.hidden = false;
+  }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function person(p, extra) {
+    const li = el('li', p.on ? '' : 'off'), d = el('span', 'dot'); d.style.background = COLS[(p.n - 1) % COLS.length];
+    li.append(d, el('span', 'nm', p.name + (p.n === st.you.n ? ' (you)' : ''))); if (extra != null) li.append(el('span', 'sc', extra)); return li;
+  }
+
+  // the glass starts really frosty and slowly clears during round 1
+  let lastBlur = 0;
+  function blur() {
+    const gone = st.phase === 'guess' && !st.stage ? 1 - Math.max(0, endsAt - performance.now()) / length : st.phase === 'ready' ? 0 : 1;
+    const px = Math.round($('frame').clientWidth * (.062 - .036 * Math.ceil(gone * 10) / 10) * 2) / 2;
+    if (px !== lastBlur) { lastBlur = px; $('frame').style.setProperty('--blur', px + 'px'); }
+  }
+
+  // ---------- timer ----------
+  let endsAt = 0, length = 1, lastSec = 0;
+  setInterval(() => {
+    if (!st || $('play').hidden) return;
+    const left = Math.max(0, endsAt - performance.now()), part = st.phase === 'guess' ? left / length : st.phase === 'ready' ? 1 : 0;
+    $('time').firstElementChild.style.transform = 'scaleX(' + part + ')'; $('time').classList.toggle('low', st.phase === 'guess' && left < 4000);
+    blur();
+    if (st.phase === 'ready') { const s = Math.ceil(left / 1000); if (s !== lastSec && s > 0 && s <= 3) sfx.tick(); lastSec = s; }
+  }, 100);
+
+  // ---------- show whatever the server says is happening ----------
+  function show(m) {
+    const was = st, me = m.players.find(p => p.n === m.you.n) || {};
+    const newPhase = !was || was.phase !== m.phase || was.num !== m.num || was.stage !== m.stage;
+    st = m; room = m.code; sess('gcRoom', room); tellHub(m.solo ? null : room);
+    endsAt = performance.now() + m.left; length = m.length || 1;
+
+    if (m.phase === 'lobby') {
+      screen('lobby'); $('code').textContent = m.code.toUpperCase();
+      $('lobbyList').replaceChildren(...m.players.map(p => person(p, p.host ? 'Host' : '')));
+      $('bStart').hidden = !m.you.host; $('bStart').textContent = m.players.length > 1 ? 'Start the game' : 'Start on my own';
+      $('lobbyWait').textContent = m.you.host ? (m.players.length > 1 ? '' : 'Waiting for friends to join…') : 'Waiting for ' + (m.players.find(p => p.host) || {}).name + ' to start…';
+      return;
+    }
+    if (m.phase === 'end') return showEnd(m, !was || was.phase !== 'end');
+
+    screen('play');
+    $('roundTxt').textContent = 'Door ' + m.num + '/' + m.total + (m.phase === 'guess' ? ': ' + ROUND[m.stage] : '');
+    $('worth').textContent = m.phase === 'guess' ? (m.you.right ? 'You got it!' : m.you.out ? 'Sit this one out' : m.points + (m.first ? ' +' + m.first + ' for first' : ' points')) : (me.score || 0) + ' points';
+
+    if (newPhase) {
+      if (m.phase === 'ready') { setOpen(0, true); clearT = setTimeout(() => putIn(''), 550); }
+      if (m.phase === 'guess') { setOpen(OPEN[m.stage]); if (m.stage) sfx.door(); }
+      if (m.phase === 'reveal') { setOpen(1.04); sfx.door(); if (m.you.right) { confetti(40); sfx.ta(); } }
+    }
+    const before = was && was.num === m.num ? was : null;
+    if (before) {
+      if (m.you.right && !before.you.right) sfx.right();
+      else if (m.you.wrong.length > before.you.wrong.length) sfx.wrong();
+      else if (m.players.some(p => p.right && p.n !== m.you.n && !(before.players.find(q => q.n === p.n) || {}).right)) sfx.other();
+    }
+
+    if (m.phase === 'ready') shout(m.num === 1 ? 'Get ready!' : 'Next door!', '', "Who's behind it?");
+    else if (m.phase === 'reveal') shout(m.answer + '!', 'low ' + (m.you.right ? 'good' : ''), m.you.right ? 'You got it! +' + me.gain : m.players.some(p => p.right) ? 'Not this time' : 'Nobody got it!');
+    else if (m.you.right) shout('You got it!', 'good fade', '+' + me.gain + (!m.solo && me.place === 1 ? ', first!' : ''));
+    else if (m.you.out) shout('Nope!', 'bad fade', m.stage < 2 ? 'Try again next round' : 'No more guesses');
+    else shout('');
+
+    const box = $('opts');
+    if (m.phase === 'ready') { box.replaceChildren(...Array.from({ length: 6 }, () => { const b = el('button', 'opt', '?'); b.disabled = true; return b; })); }
+    else box.replaceChildren(...m.options.map(o => {
+      const b = el('button', 'opt', o); b.type = 'button';
+      if (m.you.wrong.includes(o)) b.classList.add('no');
+      if (o === m.answer || o === m.you.right) b.classList.add('yes');
+      b.disabled = m.phase !== 'guess' || m.you.out || !!m.you.right || m.you.wrong.includes(o);
+      b.onclick = () => raw({ t: 'g:guess', pick: o, num: m.num, stage: m.stage });
+      return b;
+    }));
+
+    $('chips').replaceChildren(...m.players.slice().sort((a, b) => b.score - a.score).map(p => {
+      const c = el('div', 'chip' + (p.n === m.you.n ? ' me' : '') + (p.right ? ' right' : p.out ? ' wrong' : '') + (p.on ? '' : ' off'));
+      const d = el('span', 'dot'); d.style.background = COLS[(p.n - 1) % COLS.length];
+      c.append(d, el('span', '', p.name), el('b', '', p.score)); if (p.gain) c.append(el('em', '', '+' + p.gain)); return c;
+    }));
+  }
+
+  function showEnd(m, fresh) {
+    screen('end');
+    const order = m.players.slice().sort((a, b) => b.score - a.score), top = order[0].score, winners = order.filter(p => p.score === top), me = m.players.find(p => p.n === m.you.n);
+    if (m.solo) {
+      if (fresh) {
+        const best = +store('gcBest') || 0, beat = me.score > best; if (beat) store('gcBest', me.score);
+        $('endTitle').textContent = me.score + ' points!';
+        $('endSub').textContent = beat ? (best ? 'New best score! You beat ' + best + '.' : 'That is your score to beat.') : 'Your best is ' + best + '. The most you can get is ' + m.total * 100 + '.';
+        if (beat) { confetti(80); sfx.win(); } else sfx.ta();
+      }
+      $('endList').replaceChildren();
+    } else {
+      const won = top > 0 && winners.includes(me);
+      $('endTitle').textContent = !top ? 'Nobody scored!' : winners.length > 1 ? "It's a draw!" : won ? 'You win!' : winners[0].name + ' wins!';
+      $('endSub').textContent = '';
+      $('endList').replaceChildren(...order.map(p => { const li = person(p, p.score); if (top && p.score === top) li.classList.add('win'); return li; }));
+      if (fresh) { if (won) { confetti(90); sfx.win(); } else sfx.ta(); }
+    }
+    $('bAgain').hidden = !m.you.host;
+    $('endWait').textContent = m.you.host ? '' : 'Waiting for ' + (m.players.find(p => p.host) || {}).name + ' to play again…';
+  }
+
+  // number keys 1 to 6 pick an answer on a laptop
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '') || $('play').hidden) return;
+    const b = /^[1-6]$/.test(e.key) && $('opts').children[e.key - 1]; if (b && !b.disabled) b.click();
+  });
+
+  // ---------- arriving from a friend's link, or after a refresh ----------
+  const q = (new URLSearchParams(location.search).get('join') || '').toLowerCase();
+  if (/^[a-z]{4}$/.test(q)) {
+    history.replaceState(null, '', location.pathname); $('codeIn').value = q.toUpperCase();
+    if (myName()) send({ t: 'g:join', code: q, key, name: myName() });
+    else { $('homeMsg').hidden = false; $('homeMsg').textContent = 'Type your name, then press Join.'; $('nameIn').focus(); }
+  } else if (sess('gcRoom')) { room = sess('gcRoom'); connect(); }
+})();
+</script>
+<script src="/home.js" data-pos="tl" data-push=".top"></script>
+</body>
+</html>

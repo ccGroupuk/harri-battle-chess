@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Harri's Game Hub</title>
-<meta name="claude:search" content="A game hub page that gathers browser games in one place: Harri Battle Chess, a chess battle game; Traprun, a build-then-race party platformer; Voice Changer, a guess-the-voice-effect game; Zoomies at Home, a top-down dog arcade game; and a Chat app for messages and video calls. Each game has an illustrated logo card with chunky title lettering and a Play button that opens it. Chunky cards float on a starry purple-and-pink galaxy background, like a mini arcade or game launcher.">
+<meta name="claude:search" content="A game hub page that gathers browser games in one place: Harri Battle Chess, a chess battle game; Traprun, a build-then-race party platformer; Voice Changer, a guess-the-voice-effect game; Guess the Character, a multiplayer guess-who's-behind-the-door game; Zoomies at Home, a top-down dog arcade game; and a Chat app for messages and video calls. Each game has an illustrated logo card with chunky title lettering and a Play button that opens it. Chunky cards float on a starry purple-and-pink galaxy background, like a mini arcade or game launcher.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -60,6 +60,34 @@ main{max-width:1240px;margin:0 auto;padding:20px 20px 56px;display:grid;grid-tem
 .play svg{width:18px;height:18px}
 </style>
 <main>
+  <article class="game">
+    <svg class="art" viewBox="0 0 320 200" role="img" aria-label="Guess the Character logo: a frosted glass door sliding up to show a pair of feet, with a mystery shadow behind it">
+      <rect width="320" height="200" fill="#3a1d7a"/>
+      <g fill="#fff" opacity=".07"><path d="M0 0h40v200H0zM80 0h40v200H80zM200 0h40v200h-40zM280 0h40v200h-40z"/></g>
+      <rect y="150" width="320" height="50" fill="#6b3cff"/>
+      <rect x="98" y="6" width="124" height="150" rx="8" fill="#ffc935" stroke="#2a1020" stroke-width="5"/>
+      <rect x="108" y="16" width="104" height="140" fill="#ffe9a8" stroke="#2a1020" stroke-width="4"/>
+      <!-- clown shoes -->
+      <g stroke="#2a1020" stroke-width="4" stroke-linejoin="round"><path d="M142 112h12v30h-12zM166 112h12v30h-12z" fill="#ffd23f"/><path d="M140 140h16v14h-38q-4-14 14-14zM164 140h16q22 0 22 14h-38z" fill="#e4312f"/></g>
+      <!-- frosted door, part way up -->
+      <rect x="108" y="16" width="104" height="104" fill="#cfe9fb" stroke="#2a1020" stroke-width="4"/>
+      <g fill="#2a1020" opacity=".5"><path d="M130 118q-2-34 18-38-14-8-12-24 2-18 24-18t24 18q2 16-12 24 20 4 18 38z"/><circle cx="138" cy="56" r="12"/><circle cx="182" cy="56" r="12"/><path d="M150 40l10-20 10 20z"/></g>
+      <path d="M116 24l26 0-26 40zM196 112l10-16v16z" fill="#fff" opacity=".55"/>
+      <rect x="146" y="110" width="28" height="6" rx="3" fill="#2a1020"/>
+      <g fill="#ffc935" stroke="#2a1020" stroke-width="7" stroke-linejoin="round" paint-order="stroke" font-size="64"><text x="34" y="92" transform="rotate(-12 50 80)">?</text><text x="248" y="92" transform="rotate(12 264 80)">?</text></g>
+      <text x="160" y="186" text-anchor="middle" font-size="31" fill="#2a1020" transform="translate(3 3)">GUESS THE CHARACTER</text>
+      <text x="160" y="186" text-anchor="middle" font-size="31" fill="#7dffb0" stroke="#2a1020" stroke-width="7" stroke-linejoin="round" paint-order="stroke">GUESS THE CHARACTER</text>
+    </svg>
+    <div class="body">
+      <h2>Guess the Character</h2>
+      <p>Who's behind the frosted door? First you only see a shadow. Then the door slides up and you see their feet. Guess first to win the most points.</p>
+      <div class="tags"><span>Guessing game</span><span>1–10 players</span><span>Phone friendly</span></div>
+      <a class="play" href="/guess-character/">
+        <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 1l14 8-14 8z" fill="currentColor"/></svg>Play
+      </a>
+    </div>
+  </article>
+
   <article class="game">
     <svg class="art" viewBox="0 0 320 200" role="img" aria-label="Harri Battle Chess logo: a king on a red shield over crossed swords">
       <defs>

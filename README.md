@@ -6,6 +6,7 @@ One website with all of Harri's games:
 - `/traprun/` — Traprun (pass-and-play, solo and online rooms)
 - `/voice-changer/` — Voice Changer
 - `/zoomies/` — Zoomies at Home
+- `/guess-character/` — Guess the Character (solo or up to 10 players; rules in `guess/game.js`, drawings in `guess/characters.js`)
 - Harri Battle Chess links to its own Railway site
 
 `server.js` serves the games and runs the online rooms Traprun uses (`/ws`).
