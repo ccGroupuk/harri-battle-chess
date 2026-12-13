@@ -63,6 +63,16 @@ function drop(name, id, ws) {
   if (!room.size) rooms.delete(name); else broadcast(name);
 }
 
+// ---- side chat: one shared chat for everyone on the site ----
+const chatters = new Set();
+const history = [];               // last 60 messages, kept in memory only
+const BAD = /\b(fuck\w*|shit\w*|bitch\w*|cunt\w*|dick\w*|bastard\w*|wank\w*|twat\w*|slag\w*|piss\w*|arse\w*|asshole\w*|nigg\w*|fag\w*|retard\w*)\b/gi;
+const clean = (t, n) => String(t || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n).replace(BAD, w => '*'.repeat(w.length));
+function chatCount() {
+  const msg = JSON.stringify({ t: 'chat:count', c: chatters.size });
+  for (const ws of chatters) if (ws.readyState === 1) ws.send(msg);
+}
+
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
 
 wss.on('connection', ws => {
@@ -73,6 +83,23 @@ wss.on('connection', ws => {
     ws.seen = Date.now();
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.t === 'ping') { if (ws.readyState === 1) ws.send('{"t":"pong"}'); return; }
+    if (m.t === 'chat:join') {
+      chatters.add(ws);
+      ws.send(JSON.stringify({ t: 'chat:history', msgs: history }));
+      chatCount(); return;
+    }
+    if (m.t === 'chat:say' && chatters.has(ws)) {
+      const now = Date.now();
+      if (now - (ws.lastSay || 0) < 800) return; // slow down spam
+      ws.lastSay = now;
+      const n = clean(m.n, 20) || 'Someone', text = clean(m.m, 240);
+      if (!text) return;
+      const msg = { n, m: text, ts: now, c: Math.abs(Number(m.c) | 0) % 8 };
+      history.push(msg); if (history.length > 60) history.shift();
+      const out = JSON.stringify({ t: 'chat:msg', msg });
+      for (const c of chatters) if (c.readyState === 1) c.send(out);
+      return;
+    }
     if (m.t === 'join' && typeof m.room === 'string' && m.room.length <= 64 && typeof m.id === 'string' && ID_OK.test(m.id)) {
       if (roomName) drop(roomName, id, ws);
       roomName = m.room; id = m.id;
@@ -95,6 +122,7 @@ wss.on('connection', ws => {
   });
 
   ws.on('close', () => {
+    if (chatters.delete(ws)) chatCount();
     if (!roomName) return;
     const name = roomName, me = id;
     // give a dropped player a few seconds to reconnect before telling the others
