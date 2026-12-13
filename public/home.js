@@ -5,6 +5,8 @@
   var pos = (me && me.getAttribute('data-pos')) || 'tl';
   var push = me && me.getAttribute('data-push');
   var showHub = !(me && me.getAttribute('data-hub') === '0');
+  var base = ((me && me.getAttribute('data-base')) || '').replace(/\/$/, '');
+  var mini = !!(me && me.getAttribute('data-mini') === '1'); // just the Hub button (for games on other sites)
   var COLS = ['#ff5a36', '#3d8bff', '#2fa85a', '#b26bff', '#ff4f8b', '#e08a00', '#139a98', '#8a5a3b'];
   var GAMES = { hub: 'the hub', traprun: 'Traprun', 'voice-changer': 'Voice Changer', zoomies: 'Zoomies' };
   var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -15,7 +17,7 @@
   function add() {
     if (document.getElementById('hubBar')) return;
     var st = document.createElement('style');
-    var pad = showHub ? 262 : 168, padM = showHub ? 152 : 104;
+    var pad = mini ? 92 : showHub ? 262 : 168, padM = mini ? 56 : showHub ? 152 : 104;
     st.textContent =
       '#hubBar{position:fixed;z-index:2147483000;display:flex;gap:8px;font:700 15px/1 Nunito,system-ui,sans-serif}' +
       '#hubBar.tl{top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 8px)}' +
@@ -66,10 +68,15 @@
     var bar = document.createElement('div');
     bar.id = 'hubBar'; bar.className = pos;
     bar.innerHTML =
-      (showHub ? '<a class="hbB" id="hbHome" href="/" aria-label="Back to Harri\'s Game Hub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10" fill="currentColor"/></svg><span>Hub</span></a>' : '') +
+      (showHub ? '<a class="hbB" id="hbHome" href="' + base + '/" aria-label="Back to Harri\'s Game Hub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10" fill="currentColor"/></svg><span>Hub</span></a>' : '') +
       '<button class="hbB" id="hbChat" type="button" aria-label="Open chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17h-9l-5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 5z" fill="currentColor"/></svg><span>Chat</span><em class="hbDot" id="hbDot"></em></button>' +
       '<button class="hbB" id="hbFr" type="button" aria-label="Friends" title="Friends" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6" fill="currentColor"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2z" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor"/><path d="M15.8 14c3.4-.4 6.2 1.9 6.2 5.3h-4.6" fill="currentColor"/></svg><em class="hbDot" id="hbFDot"></em></button>';
 
+    if (mini) {
+      bar.innerHTML = '<a class="hbB" id="hbHome" href="' + base + '/" aria-label="Back to Harri\'s Game Hub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10" fill="currentColor"/></svg><span>Hub</span></a>';
+      ['pointerdown', 'touchstart', 'mousedown', 'click'].forEach(function (ev) { bar.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true }); });
+      document.body.appendChild(bar); return;
+    }
     var chat = document.createElement('aside');
     chat.id = 'hbPanel'; chat.className = 'hbP'; chat.setAttribute('aria-label', 'Chat'); chat.setAttribute('aria-hidden', 'true');
     chat.innerHTML =
