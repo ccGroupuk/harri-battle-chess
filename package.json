@@ -5,7 +5,8 @@
   "description": "Harri's Game Hub: Traprun, Voice Changer, Zoomies at Home, plus a link to Harri Battle Chess.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test guess/"
   },
   "engines": {
     "node": ">=18"

@@ -3,6 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
+const { createGuessGame } = require('./guess/game.js');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = path.join(__dirname, 'public');
@@ -79,7 +80,7 @@ const users = new Map();    // code -> { ws, name, where, room, watch:Set }
 const secrets = new Map();  // code -> secret, so nobody else can use your code
 const pending = new Map();  // code -> [{t, from:{code,name}, ...}] waiting until they come online
 const CODE_OK = /^[A-HJ-NP-Z2-9]{6}$/;
-const WHERE_OK = /^(hub|traprun|voice-changer|zoomies)$/;
+const WHERE_OK = /^(hub|traprun|voice-changer|zoomies|guess-character)$/;
 function fsend(code, obj) {
   const u = users.get(code);
   if (u && u.ws.readyState === 1) { u.ws.send(JSON.stringify(obj)); return true; }
@@ -102,6 +103,9 @@ function fclean(m) {
   return { name: clean(m.name, 20) || 'Someone', where: WHERE_OK.test(m.where) ? m.where : 'hub', room: /^[a-z]{4}$/.test(m.room || '') ? m.room : null };
 }
 
+// ---- Guess the Character: rooms and scores live in guess/game.js ----
+const guessGame = createGuessGame({ clean });
+
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
 
 wss.on('connection', ws => {
@@ -111,7 +115,9 @@ wss.on('connection', ws => {
   ws.on('message', raw => {
     ws.seen = Date.now();
     let m; try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m !== 'object') return;
     if (m.t === 'ping') { if (ws.readyState === 1) ws.send('{"t":"pong"}'); return; }
+    if (guessGame.message(ws, m)) return;
     if (m.t === 'f:hello' && CODE_OK.test(m.code || '') && typeof m.secret === 'string' && m.secret.length >= 16 && m.secret.length <= 64) {
       const known = secrets.get(m.code);
       if (known && known !== m.secret) { ws.send('{"t":"f:err","why":"code"}'); return; }
@@ -189,6 +195,7 @@ wss.on('connection', ws => {
   });
 
   ws.on('close', () => {
+    guessGame.close(ws);
     if (chatters.delete(ws)) chatCount();
     if (ws.fcode && users.get(ws.fcode) && users.get(ws.fcode).ws === ws) { users.delete(ws.fcode); tellWatchers(ws.fcode); }
     if (!roomName) return;
