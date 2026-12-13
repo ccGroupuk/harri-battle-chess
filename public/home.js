@@ -7,6 +7,7 @@
   var showHub = !(me && me.getAttribute('data-hub') === '0');
   var base = ((me && me.getAttribute('data-base')) || '').replace(/\/$/, '');
   var mini = !!(me && me.getAttribute('data-mini') === '1'); // just the Hub button (for games on other sites)
+  var showFriends = !(me && me.getAttribute('data-friends') === '0') && !base; // friend lists belong to the hub site
   var COLS = ['#ff5a36', '#3d8bff', '#2fa85a', '#b26bff', '#ff4f8b', '#e08a00', '#139a98', '#8a5a3b'];
   var GAMES = { hub: 'the hub', traprun: 'Traprun', 'voice-changer': 'Voice Changer', zoomies: 'Zoomies' };
   var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -17,7 +18,7 @@
   function add() {
     if (document.getElementById('hubBar')) return;
     var st = document.createElement('style');
-    var pad = mini ? 92 : showHub ? 262 : 168, padM = mini ? 56 : showHub ? 152 : 104;
+    var pad = mini ? 92 : (showHub ? 176 : 92) + (showFriends ? 86 : 0), padM = mini ? 56 : (showHub ? 104 : 56) + (showFriends ? 48 : 0);
     st.textContent =
       '#hubBar{position:fixed;z-index:2147483000;display:flex;gap:8px;font:700 15px/1 Nunito,system-ui,sans-serif}' +
       '#hubBar.tl{top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 8px)}' +
@@ -70,7 +71,7 @@
     bar.innerHTML =
       (showHub ? '<a class="hbB" id="hbHome" href="' + base + '/" aria-label="Back to Harri\'s Game Hub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10" fill="currentColor"/></svg><span>Hub</span></a>' : '') +
       '<button class="hbB" id="hbChat" type="button" aria-label="Open chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17h-9l-5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 5z" fill="currentColor"/></svg><span>Chat</span><em class="hbDot" id="hbDot"></em></button>' +
-      '<button class="hbB" id="hbFr" type="button" aria-label="Friends" title="Friends" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6" fill="currentColor"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2z" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor"/><path d="M15.8 14c3.4-.4 6.2 1.9 6.2 5.3h-4.6" fill="currentColor"/></svg><em class="hbDot" id="hbFDot"></em></button>';
+      (showFriends ? '' : '<!--') + '<button class="hbB" id="hbFr" type="button" aria-label="Friends" title="Friends" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6" fill="currentColor"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2z" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor"/><path d="M15.8 14c3.4-.4 6.2 1.9 6.2 5.3h-4.6" fill="currentColor"/></svg><em class="hbDot" id="hbFDot"></em></button>' + (showFriends ? '' : '-->');
 
     if (mini) {
       bar.innerHTML = '<a class="hbB" id="hbHome" href="' + base + '/" aria-label="Back to Harri\'s Game Hub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10" fill="currentColor"/></svg><span>Hub</span></a>';
@@ -115,9 +116,9 @@
     function saveFriends() { store('hubFriends', JSON.stringify(friends)); }
     function findF(code) { for (var i = 0; i < friends.length; i++) if (friends[i].code === code) return friends[i]; return null; }
     function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
-    function hello() { send({ t: 'f:hello', code: myCode, secret: secret, name: name || 'Someone', where: WHERE, room: myRoom, watch: friends.map(function (f) { return f.code; }) }); }
-    function update() { send({ t: 'f:update', name: name || 'Someone', where: WHERE, room: myRoom }); }
-    function watch() { send({ t: 'f:watch', watch: friends.map(function (f) { return f.code; }) }); }
+    function hello() { if (!showFriends) return; send({ t: 'f:hello', code: myCode, secret: secret, name: name || 'Someone', where: WHERE, room: myRoom, watch: friends.map(function (f) { return f.code; }) }); }
+    function update() { if (!showFriends) return; send({ t: 'f:update', name: name || 'Someone', where: WHERE, room: myRoom }); }
+    function watch() { if (!showFriends) return; send({ t: 'f:watch', watch: friends.map(function (f) { return f.code; }) }); }
     function setName(n) { name = n.slice(0, 20); store('hubChatName', name); showName(); update(); renderF(); }
     window.addEventListener('hubroom', function (e) { myRoom = e.detail || null; update(); renderF(); });
 
@@ -125,14 +126,14 @@
     function setOpen(which) {
       open = open === which ? null : which;
       [['chat', chat, 'hbChat'], ['friends', fp, 'hbFr']].forEach(function (x) {
-        var on = open === x[0]; x[1].classList.toggle('open', on); x[1].setAttribute('aria-hidden', on ? 'false' : 'true'); $(x[2]).setAttribute('aria-expanded', on ? 'true' : 'false');
+        var on = open === x[0]; x[1].classList.toggle('open', on); x[1].setAttribute('aria-hidden', on ? 'false' : 'true'); if ($(x[2])) $(x[2]).setAttribute('aria-expanded', on ? 'true' : 'false');
         if (!on && document.activeElement && x[1].contains(document.activeElement)) document.activeElement.blur();
       });
       if (open === 'chat') { setUnread(0); list.scrollTop = list.scrollHeight; setTimeout(function () { input.focus(); }, 230); }
       if (open === 'friends') renderF();
     }
     $('hbChat').addEventListener('click', function () { setOpen('chat'); });
-    $('hbFr').addEventListener('click', function () { setOpen('friends'); });
+    if (showFriends) $('hbFr').addEventListener('click', function () { setOpen('friends'); });
     $('hbX').addEventListener('click', function () { setOpen(null); open = null; setOpen(null); });
     $('hbFX').addEventListener('click', function () { open = 'friends'; setOpen('friends'); });
     [chat, fp].forEach(function (p) { p.addEventListener('keydown', function (e) { if (e.key === 'Escape') { open = null; setOpen(null); } }); });
@@ -176,7 +177,7 @@
       return s.where === 'hub' ? 'On the hub' : 'Playing ' + (GAMES[s.where] || 'a game');
     }
     function joinUrl(s) { if (s.where === 'traprun' && s.room) return '/traprun/?join=' + s.room; return s.where === 'hub' ? '/' : '/' + s.where + '/'; }
-    function setFDot() { var n = requests.length; fdot.textContent = String(n); fdot.style.display = n ? 'block' : 'none'; }
+    function setFDot() { if (!fdot) return; var n = requests.length; fdot.textContent = String(n); fdot.style.display = n ? 'block' : 'none'; }
     function addFriend(code, nm, ok) {
       code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return 'Friend codes are 6 letters and numbers.';
@@ -267,7 +268,7 @@
 
     // ---------- connection ----------
     function connect() {
-      var url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+      var url = base ? base.replace(/^http/, 'ws') + '/ws' : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
       try { ws = new WebSocket(url); } catch (e) { return; }
       ws.onopen = function () { tries = 0; send({ t: 'chat:join' }); hello(); clearInterval(ping); ping = setInterval(function () { send({ t: 'ping' }); }, 10000); };
       ws.onmessage = function (e) {
