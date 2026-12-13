@@ -2433,6 +2433,8 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{last=performance.now();keys.l=keys.r=keys.j=keys.s=false;TR.keys.s=false});
 
 rebuild();resize();menu();requestAnimationFrame(frame);getRoom();
+{const q=(new URLSearchParams(location.search).get('join')||'').toLowerCase();if(/^[a-z]{4}$/.test(q)){try{history.replaceState(null,'',location.pathname)}catch(e){}
+  setTimeout(()=>{if(!NET.myName){let n='';try{n=localStorage.getItem('plankparty-name')||localStorage.getItem('hubChatName')||''}catch(e){}if(n)NET.myName=n.slice(0,14)}G.nameCb=null;hide();joinRoom(q,false)},400)}}
 }
 </script>
 <script src="/home.js" data-pos="tl" data-push=".top"></script>

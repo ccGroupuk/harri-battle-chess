@@ -73,6 +73,35 @@ function chatCount() {
   for (const ws of chatters) if (ws.readyState === 1) ws.send(msg);
 }
 
+// ---- friends: who's online and where; lists live on each player's device ----
+// A player only sees a friend's status when BOTH have added each other.
+const users = new Map();    // code -> { ws, name, where, room, watch:Set }
+const secrets = new Map();  // code -> secret, so nobody else can use your code
+const pending = new Map();  // code -> [{t, from:{code,name}, ...}] waiting until they come online
+const CODE_OK = /^[A-HJ-NP-Z2-9]{6}$/;
+const WHERE_OK = /^(hub|traprun|voice-changer|zoomies)$/;
+function fsend(code, obj) {
+  const u = users.get(code);
+  if (u && u.ws.readyState === 1) { u.ws.send(JSON.stringify(obj)); return true; }
+  return false;
+}
+function mutual(a, b) { const A = users.get(a), B = users.get(b); return !!(A && B && A.watch.has(b) && B.watch.has(a)); }
+function statusFor(code, viewer) {
+  const t = users.get(code);
+  if (t && t.watch.has(viewer)) return { t: 'f:status', code, on: true, name: t.name, where: t.where, room: t.room };
+  return { t: 'f:status', code, on: false };
+}
+function tellWatchers(code) { for (const [vc, v] of users) if (vc !== code && v.watch.has(code)) fsend(vc, statusFor(code, vc)); }
+function queue(code, obj) {
+  if (fsend(code, obj)) return;
+  const q = pending.get(code) || [];
+  if (q.some(x => x.t === obj.t && x.from.code === obj.from.code)) return;
+  q.push(obj); if (q.length > 20) q.shift(); pending.set(code, q);
+}
+function fclean(m) {
+  return { name: clean(m.name, 20) || 'Someone', where: WHERE_OK.test(m.where) ? m.where : 'hub', room: /^[a-z]{4}$/.test(m.room || '') ? m.room : null };
+}
+
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
 
 wss.on('connection', ws => {
@@ -83,6 +112,44 @@ wss.on('connection', ws => {
     ws.seen = Date.now();
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.t === 'ping') { if (ws.readyState === 1) ws.send('{"t":"pong"}'); return; }
+    if (m.t === 'f:hello' && CODE_OK.test(m.code || '') && typeof m.secret === 'string' && m.secret.length >= 16 && m.secret.length <= 64) {
+      const known = secrets.get(m.code);
+      if (known && known !== m.secret) { ws.send('{"t":"f:err","why":"code"}'); return; }
+      secrets.set(m.code, m.secret);
+      const old = users.get(m.code);
+      if (old && old.ws !== ws) { try { old.ws.send('{"t":"f:err","why":"elsewhere"}'); } catch {} }
+      ws.fcode = m.code;
+      const watch = new Set((Array.isArray(m.watch) ? m.watch : []).filter(c => CODE_OK.test(c) && c !== m.code).slice(0, 100));
+      users.set(m.code, Object.assign({ ws, watch }, fclean(m)));
+      for (const c of watch) ws.send(JSON.stringify(statusFor(c, m.code)));
+      for (const x of (pending.get(m.code) || [])) ws.send(JSON.stringify(x));
+      pending.delete(m.code);
+      tellWatchers(m.code); return;
+    }
+    if (m.t && m.t.startsWith('f:') && !(ws.fcode && users.get(ws.fcode) && users.get(ws.fcode).ws === ws)) return;
+    if (m.t === 'f:update') {
+      Object.assign(users.get(ws.fcode), fclean(m)); tellWatchers(ws.fcode); return;
+    }
+    if (m.t === 'f:watch') {
+      const u = users.get(ws.fcode), before = u.watch;
+      u.watch = new Set((Array.isArray(m.watch) ? m.watch : []).filter(c => CODE_OK.test(c) && c !== ws.fcode).slice(0, 100));
+      for (const c of u.watch) ws.send(JSON.stringify(statusFor(c, ws.fcode)));
+      for (const c of new Set([...before, ...u.watch])) if (users.has(c)) fsend(c, statusFor(ws.fcode, c));
+      return;
+    }
+    if ((m.t === 'f:req' || m.t === 'f:accept') && CODE_OK.test(m.to || '') && m.to !== ws.fcode) {
+      const now = Date.now();
+      if (now - (ws.lastReq || 0) < 1500) return;
+      ws.lastReq = now;
+      const me = users.get(ws.fcode);
+      queue(m.to, { t: m.t === 'f:req' ? 'f:req' : 'f:accepted', from: { code: ws.fcode, name: me.name } });
+      return;
+    }
+    if (m.t === 'f:invite' && CODE_OK.test(m.to || '') && mutual(ws.fcode, m.to)) {
+      const me = users.get(ws.fcode);
+      fsend(m.to, { t: 'f:invite', from: { code: ws.fcode, name: me.name }, where: me.where, room: me.room });
+      return;
+    }
     if (m.t === 'chat:join') {
       chatters.add(ws);
       ws.send(JSON.stringify({ t: 'chat:history', msgs: history }));
@@ -123,6 +190,7 @@ wss.on('connection', ws => {
 
   ws.on('close', () => {
     if (chatters.delete(ws)) chatCount();
+    if (ws.fcode && users.get(ws.fcode) && users.get(ws.fcode).ws === ws) { users.delete(ws.fcode); tellWatchers(ws.fcode); }
     if (!roomName) return;
     const name = roomName, me = id;
     // give a dropped player a few seconds to reconnect before telling the others

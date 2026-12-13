@@ -7,6 +7,8 @@
   function join(name) {
     return new Promise((resolve, reject) => {
       const id = newId();
+      const tellRoom = r => { try { window.dispatchEvent(new CustomEvent('hubroom', { detail: r })); } catch (e) {} };
+      tellRoom(String(name).replace(/^pp-/, ''));
       let ws, peers = [], mine = {}, done = false, left = false, tries = 0, ping = null;
       const subs = new Set();
       const view = () => peers.map(p => ({ peer: p.peer, presence: p.presence || {}, sameTab: p.peer === id, kind: 'viewer', guest: false }));
@@ -21,7 +23,7 @@
           return Promise.resolve();
         },
         onPeers(fn) { subs.add(fn); return () => subs.delete(fn); },
-        leave() { left = true; clearInterval(ping); sendRaw({ t: 'leave' }); try { ws.close(); } catch (e) {} return Promise.resolve(); }
+        leave() { left = true; tellRoom(null); clearInterval(ping); sendRaw({ t: 'leave' }); try { ws.close(); } catch (e) {} return Promise.resolve(); }
       };
       function open() {
         ws = new WebSocket(url);

@@ -1,4 +1,4 @@
-// Harri's Game Hub bar: a "Hub" button back to the hub, and a side Chat everyone on the site shares.
+// Harri's Game Hub bar: "Hub" (back to the hub), a side Chat everyone shares, and Friends (add, see where they are, join, invite).
 // <script src="/home.js" data-pos="tl|tr|bl|br" data-push="top row selector to move over" data-hub="0 to hide the Hub button"></script>
 (function () {
   var me = document.currentScript;
@@ -6,138 +6,295 @@
   var push = me && me.getAttribute('data-push');
   var showHub = !(me && me.getAttribute('data-hub') === '0');
   var COLS = ['#ff5a36', '#3d8bff', '#2fa85a', '#b26bff', '#ff4f8b', '#e08a00', '#139a98', '#8a5a3b'];
+  var GAMES = { hub: 'the hub', traprun: 'Traprun', 'voice-changer': 'Voice Changer', zoomies: 'Zoomies' };
+  var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function rnd(n, set) { var s = '', a = new Uint32Array(n); try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < n; i++) a[i] = Math.random() * 1e9; } for (var j = 0; j < n; j++) s += set[a[j] % set.length]; return s; }
+  var WHERE = (location.pathname.split('/')[1] || 'hub'); if (!GAMES[WHERE]) WHERE = 'hub';
 
   function add() {
     if (document.getElementById('hubBar')) return;
     var st = document.createElement('style');
-    var pad = showHub ? 206 : 112, padM = showHub ? 104 : 56;
+    var pad = showHub ? 262 : 168, padM = showHub ? 152 : 104;
     st.textContent =
       '#hubBar{position:fixed;z-index:2147483000;display:flex;gap:8px;font:700 15px/1 Nunito,system-ui,sans-serif}' +
       '#hubBar.tl{top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 8px)}' +
       '#hubBar.tr{top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 8px)}' +
       '#hubBar.bl{bottom:calc(env(safe-area-inset-bottom) + 12px);left:calc(env(safe-area-inset-left) + 12px)}' +
       '#hubBar.br{bottom:calc(env(safe-area-inset-bottom) + 12px);right:calc(env(safe-area-inset-right) + 12px)}' +
-      '.hbB{position:relative;display:flex;align-items:center;gap:6px;height:40px;padding:0 12px 0 10px;border-radius:999px;background:#ffc935;color:#2a1020;' +
-      'border:3px solid #2a1020;box-shadow:3px 3px 0 #2a1020;font:inherit;text-decoration:none;cursor:pointer;opacity:.94;-webkit-tap-highlight-color:transparent;user-select:none}' +
-      '.hbB:hover{opacity:1;background:#ffdb6e}.hbB:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #2a1020}' +
-      '.hbB:focus-visible,#hbPanel :focus-visible{outline:3px solid #3d8bff;outline-offset:2px}.hbB svg{width:20px;height:20px;flex:none}' +
-      '#hbChat{background:#7fd3ff}#hbChat:hover{background:#a6e1ff}' +
-      '#hbDot{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ff3b5c;color:#fff;border:2px solid #2a1020;font-size:12px;font-style:normal;line-height:16px;text-align:center;display:none}' +
-      '@media (max-width:520px){.hbB span{display:none}.hbB{width:40px;padding:0;justify-content:center}}' +
+      '#hubBar .hbB{position:relative;margin:0;min-height:0;min-width:0;line-height:1;letter-spacing:0;text-transform:none;display:flex;align-items:center;gap:6px;height:40px;padding:0 12px 0 10px;border-radius:999px;background:#ffc935;color:#2a1020;' +
+      'border:3px solid #2a1020;box-shadow:3px 3px 0 #2a1020;font:inherit;text-decoration:none;cursor:pointer;opacity:.94;-webkit-tap-highlight-color:transparent;user-select:none;box-sizing:border-box}' +
+      '#hubBar .hbB:hover{opacity:1;filter:brightness(1.06)}#hubBar .hbB:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #2a1020}' +
+      '.hbB:focus-visible,.hbP :focus-visible,#hbToasts :focus-visible{outline:3px solid #3d8bff;outline-offset:2px}#hubBar .hbB svg{width:20px;height:20px;flex:none}' +
+      '#hubBar #hbChat{background:#7fd3ff}#hubBar #hbFr{background:#8ee39b;width:40px;padding:0;justify-content:center}' +
+      '.hbDot{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ff3b5c;color:#fff;border:2px solid #2a1020;font-size:12px;font-style:normal;line-height:16px;text-align:center;display:none;box-sizing:border-box}' +
+      '@media (max-width:520px){#hubBar .hbB span{display:none}#hubBar .hbB{width:40px;padding:0;justify-content:center}}' +
       (push ? push + '{padding-left:calc(env(safe-area-inset-left) + ' + pad + 'px)!important}@media (max-width:520px){' + push + '{padding-left:calc(env(safe-area-inset-left) + ' + padM + 'px)!important}}' : '') +
-      '#hbPanel{position:fixed;z-index:2147483001;top:0;right:0;bottom:0;width:min(360px,100vw);display:flex;flex-direction:column;background:#fff8ec;color:#2a1020;' +
+      '.hbP{position:fixed;z-index:2147483001;top:0;right:0;bottom:0;width:min(360px,100vw);display:flex;flex-direction:column;background:#fff8ec;color:#2a1020;' +
       'border-left:4px solid #2a1020;box-shadow:-8px 0 0 rgba(42,16,32,.25);transform:translateX(105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s;font:600 15px/1.4 Nunito,system-ui,sans-serif;' +
-      'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;box-sizing:border-box}' +
-      '#hbPanel.open{transform:none;visibility:visible;transition:transform .22s ease}' +
-      '#hbHead{display:flex;align-items:center;gap:10px;padding:12px 12px 10px 16px;margin:0;max-width:none;background:#7fd3ff;border-bottom:3px solid #2a1020;flex:none}' +
-      '#hbTitle{margin:0;font:400 24px/1 "Lilita One",Impact,sans-serif;flex:1;color:#2a1020;text-shadow:none}' +
+      'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;box-sizing:border-box;text-align:left}' +
+      '.hbP.open{transform:none;visibility:visible;transition:transform .22s ease}' +
+      '.hbHead{display:flex;align-items:center;gap:10px;padding:12px 12px 10px 16px;margin:0;max-width:none;background:#7fd3ff;border-bottom:3px solid #2a1020;flex:none}' +
+      '#hbFP .hbHead{background:#8ee39b}' +
+      '.hbTitle{margin:0;font:400 24px/1 "Lilita One",Impact,sans-serif;flex:1;color:#2a1020;text-shadow:none}' +
       '#hbCount{font-size:13px;font-weight:800;opacity:.8}' +
-      '#hbX{width:40px;height:40px;border-radius:50%;border:3px solid #2a1020;background:#fff;font:800 20px/1 system-ui;cursor:pointer;color:#2a1020;padding:0}' +
-      '#hbList{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}' +
+      '.hbX{width:40px;height:40px;border-radius:50%;border:3px solid #2a1020;background:#fff;font:800 20px/1 system-ui;cursor:pointer;color:#2a1020;padding:0}' +
+      '#hbList,#hbFBody{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}' +
       '.hbM{background:#fff;border:2px solid #2a1020;border-radius:14px;padding:6px 10px;max-width:92%;align-self:flex-start;overflow-wrap:anywhere}' +
       '.hbM.mine{align-self:flex-end;background:#fff1b8}.hbM b{display:block;font-size:13px}.hbM i{font-style:normal;font-size:11px;opacity:.6;margin-left:6px;font-weight:700;color:#2a1020}' +
-      '.hbSys{align-self:center;font-size:13px;opacity:.7;text-align:center;margin:0}' +
-      '#hbForm{display:flex;gap:8px;padding:10px 12px 12px;border-top:3px solid #2a1020;background:#fff;margin:0}' +
-      '#hbForm input{flex:1;min-width:0;height:44px;border:3px solid #2a1020;border-radius:12px;padding:0 12px;font:600 16px Nunito,system-ui,sans-serif;color:#2a1020;background:#fff;box-sizing:border-box}' +
-      '#hbForm button{height:44px;padding:0 16px;border-radius:12px;border:3px solid #2a1020;background:#ffc935;font:800 16px Nunito,system-ui,sans-serif;color:#2a1020;cursor:pointer}' +
+      '.hbSys{align-self:center;font-size:13px;opacity:.75;text-align:center;margin:0}' +
+      '#hbForm,.hbRow{display:flex;gap:8px;margin:0}#hbForm{padding:10px 12px 12px;border-top:3px solid #2a1020;background:#fff}' +
+      '.hbP input{margin:0;flex:1;min-width:0;height:44px;border:3px solid #2a1020;border-radius:12px;padding:0 12px;font:600 16px Nunito,system-ui,sans-serif;color:#2a1020;background:#fff;box-sizing:border-box}' +
+      '.hbP .hbBtn,#hbToasts .hbBtn{margin:0;min-height:0;line-height:1;text-transform:none;letter-spacing:0;box-shadow:none;height:44px;padding:0 14px;border-radius:12px;border:3px solid #2a1020;background:#ffc935;font:800 15px Nunito,system-ui,sans-serif;color:#2a1020;cursor:pointer;white-space:nowrap}' +
+      '.hbP .hbBtn.sm,#hbToasts .hbBtn.sm{height:36px;padding:0 10px;font-size:14px;border-radius:10px}.hbP .hbBtn.g,#hbToasts .hbBtn.g{background:#8ee39b}.hbP .hbBtn.b{background:#7fd3ff}.hbP .hbBtn.w,#hbToasts .hbBtn.w{background:#fff}' +
       '#hbName{padding:8px 12px;background:#fff1b8;border-top:3px solid #2a1020;font-size:13px;display:flex;align-items:center;gap:8px;min-height:36px}' +
-      '#hbName button{border:0;background:none;text-decoration:underline;font:800 13px Nunito,system-ui;color:#2a1020;cursor:pointer;padding:6px}' +
-      '@media (max-width:520px){#hbPanel{width:100vw;border-left:0}}@media (prefers-reduced-motion:reduce){#hbPanel,#hbPanel.open{transition:none}}';
+      '.hbLink{border:0;background:none;text-decoration:underline;font:800 13px Nunito,system-ui;color:#2a1020;cursor:pointer;padding:6px}' +
+      '.hbSec{font:800 13px Nunito,system-ui;margin:6px 0 0;opacity:.8}' +
+      '.hbCode{display:flex;align-items:center;gap:10px;background:#fff;border:3px solid #2a1020;border-radius:14px;padding:10px 12px}' +
+      '.hbCode b{font:400 28px/1 "Lilita One",Impact,sans-serif;letter-spacing:3px;flex:1}' +
+      '.hbF{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #2a1020;border-radius:14px;padding:8px 10px}' +
+      '.hbF .on{width:12px;height:12px;border-radius:50%;background:#c9c1b8;border:2px solid #2a1020;flex:none}.hbF .on.y{background:#3ccf6e}' +
+      '.hbF .who{flex:1;min-width:0}.hbF .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hbF .who small{font-size:12px;opacity:.75;display:block}' +
+      '.hbF .rm{border:0;background:none;font:800 18px system-ui;color:#2a1020;opacity:.5;cursor:pointer;width:32px;height:36px}' +
+      '.hbNote{font-size:13px;margin:0;padding:6px 2px}' +
+      '#hbToasts{position:fixed;z-index:2147483002;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 20px));pointer-events:none}' +
+      '.hbT{pointer-events:auto;background:#fff8ec;color:#2a1020;border:3px solid #2a1020;border-radius:16px;box-shadow:4px 4px 0 #2a1020;padding:12px 14px;font:700 15px/1.35 Nunito,system-ui,sans-serif}' +
+      '.hbT .hbRow{margin-top:10px;justify-content:flex-end}' +
+      '@media (max-width:520px){.hbP{width:100vw;border-left:0}}@media (prefers-reduced-motion:reduce){.hbP,.hbP.open{transition:none}}';
     document.head.appendChild(st);
 
     var bar = document.createElement('div');
     bar.id = 'hubBar'; bar.className = pos;
     bar.innerHTML =
       (showHub ? '<a class="hbB" id="hbHome" href="/" aria-label="Back to Harri\'s Game Hub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10" fill="currentColor"/></svg><span>Hub</span></a>' : '') +
-      '<button class="hbB" id="hbChat" type="button" aria-label="Open chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17h-9l-5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 5z" fill="currentColor"/></svg><span>Chat</span><em id="hbDot"></em></button>';
-    var panel = document.createElement('aside');
-    panel.id = 'hbPanel'; panel.setAttribute('aria-label', 'Chat'); panel.setAttribute('aria-hidden', 'true');
-    panel.innerHTML =
-      '<div id="hbHead"><div id="hbTitle" role="heading" aria-level="2">Chat</div><span id="hbCount"></span><button id="hbX" type="button" aria-label="Close chat">×</button></div>' +
+      '<button class="hbB" id="hbChat" type="button" aria-label="Open chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17h-9l-5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 5z" fill="currentColor"/></svg><span>Chat</span><em class="hbDot" id="hbDot"></em></button>' +
+      '<button class="hbB" id="hbFr" type="button" aria-label="Friends" title="Friends" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6" fill="currentColor"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2z" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor"/><path d="M15.8 14c3.4-.4 6.2 1.9 6.2 5.3h-4.6" fill="currentColor"/></svg><em class="hbDot" id="hbFDot"></em></button>';
+
+    var chat = document.createElement('aside');
+    chat.id = 'hbPanel'; chat.className = 'hbP'; chat.setAttribute('aria-label', 'Chat'); chat.setAttribute('aria-hidden', 'true');
+    chat.innerHTML =
+      '<div class="hbHead"><div class="hbTitle" role="heading" aria-level="2">Chat</div><span id="hbCount"></span><button class="hbX" id="hbX" type="button" aria-label="Close chat">×</button></div>' +
       '<div id="hbList" aria-live="polite"><p class="hbSys">Chat with everyone on Harri\'s Game Hub. Be kind!</p></div>' +
       '<div id="hbName"></div>' +
-      '<form id="hbForm" autocomplete="off"><input id="hbIn" maxlength="240" placeholder="Type a message…" aria-label="Message"><button type="submit">Send</button></form>';
-    // keep taps and key presses in the bar and chat away from the game underneath
-    [bar, panel].forEach(function (el) {
+      '<form id="hbForm" autocomplete="off"><input id="hbIn" maxlength="240" placeholder="Type a message…" aria-label="Message"><button class="hbBtn" type="submit">Send</button></form>';
+
+    var fp = document.createElement('aside');
+    fp.id = 'hbFP'; fp.className = 'hbP'; fp.setAttribute('aria-label', 'Friends'); fp.setAttribute('aria-hidden', 'true');
+    fp.innerHTML =
+      '<div class="hbHead"><div class="hbTitle" role="heading" aria-level="2">Friends</div><button class="hbX" id="hbFX" type="button" aria-label="Close friends">×</button></div>' +
+      '<div id="hbFBody"></div>';
+
+    var toasts = document.createElement('div'); toasts.id = 'hbToasts'; toasts.setAttribute('aria-live', 'assertive');
+
+    [bar, chat, fp, toasts].forEach(function (el) {
       ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'keydown', 'keyup', 'wheel'].forEach(function (ev) { el.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true }); });
     });
-    document.body.appendChild(bar); document.body.appendChild(panel);
+    document.body.appendChild(bar); document.body.appendChild(chat); document.body.appendChild(fp); document.body.appendChild(toasts);
 
     var $ = function (id) { return document.getElementById(id); };
-    var list = $('hbList'), input = $('hbIn'), dot = $('hbDot'), nameBox = $('hbName');
-    var name = store('hubChatName') || '', col = +(store('hubChatCol') || Math.floor(Math.random() * 8)) % 8, unread = 0, open = false, ws = null, ping = null, tries = 0;
-    store('hubChatCol', String(col));
-    var myMsgs = new Set();
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function btn(text, cls, fn) { var b = el('button', 'hbBtn ' + (cls || ''), text); b.type = 'button'; b.addEventListener('click', fn); return b; }
 
+    // ---------- shared state ----------
+    var name = store('hubChatName') || '', col = +(store('hubChatCol') || Math.floor(Math.random() * 8)) % 8;
+    store('hubChatCol', String(col));
+    var myCode = store('hubFriendCode'), secret = store('hubFriendSecret');
+    if (!myCode || !/^[A-HJ-NP-Z2-9]{6}$/.test(myCode)) { myCode = rnd(6, ABC); store('hubFriendCode', myCode); }
+    if (!secret || secret.length < 16) { secret = rnd(32, ABC.toLowerCase() + ABC); store('hubFriendSecret', secret); }
+    var friends = []; try { friends = JSON.parse(store('hubFriends') || '[]').filter(function (f) { return f && /^[A-HJ-NP-Z2-9]{6}$/.test(f.code); }); } catch (e) { friends = []; }
+    var requests = [];           // {code,name}
+    var status = {};             // code -> {on,name,where,room}
+    var myRoom = null, ws = null, ping = null, tries = 0, unread = 0, open = null, codeTaken = false;
+    function saveFriends() { store('hubFriends', JSON.stringify(friends)); }
+    function findF(code) { for (var i = 0; i < friends.length; i++) if (friends[i].code === code) return friends[i]; return null; }
+    function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+    function hello() { send({ t: 'f:hello', code: myCode, secret: secret, name: name || 'Someone', where: WHERE, room: myRoom, watch: friends.map(function (f) { return f.code; }) }); }
+    function update() { send({ t: 'f:update', name: name || 'Someone', where: WHERE, room: myRoom }); }
+    function watch() { send({ t: 'f:watch', watch: friends.map(function (f) { return f.code; }) }); }
+    function setName(n) { name = n.slice(0, 20); store('hubChatName', name); showName(); update(); renderF(); }
+    window.addEventListener('hubroom', function (e) { myRoom = e.detail || null; update(); renderF(); });
+
+    // ---------- panels ----------
+    function setOpen(which) {
+      open = open === which ? null : which;
+      [['chat', chat, 'hbChat'], ['friends', fp, 'hbFr']].forEach(function (x) {
+        var on = open === x[0]; x[1].classList.toggle('open', on); x[1].setAttribute('aria-hidden', on ? 'false' : 'true'); $(x[2]).setAttribute('aria-expanded', on ? 'true' : 'false');
+        if (!on && document.activeElement && x[1].contains(document.activeElement)) document.activeElement.blur();
+      });
+      if (open === 'chat') { setUnread(0); list.scrollTop = list.scrollHeight; setTimeout(function () { input.focus(); }, 230); }
+      if (open === 'friends') renderF();
+    }
+    $('hbChat').addEventListener('click', function () { setOpen('chat'); });
+    $('hbFr').addEventListener('click', function () { setOpen('friends'); });
+    $('hbX').addEventListener('click', function () { setOpen(null); open = null; setOpen(null); });
+    $('hbFX').addEventListener('click', function () { open = 'friends'; setOpen('friends'); });
+    [chat, fp].forEach(function (p) { p.addEventListener('keydown', function (e) { if (e.key === 'Escape') { open = null; setOpen(null); } }); });
+
+    // ---------- chat ----------
+    var list = $('hbList'), input = $('hbIn'), dot = $('hbDot'), nameBox = $('hbName'), myMsgs = new Set();
     function showName() {
       nameBox.textContent = '';
       if (name) {
-        var s = document.createElement('span'); s.textContent = 'You are '; var b = document.createElement('b'); b.textContent = name; b.style.color = COLS[col]; s.appendChild(b);
-        var ch = document.createElement('button'); ch.type = 'button'; ch.textContent = 'Change name'; ch.onclick = askName;
-        nameBox.appendChild(s); nameBox.appendChild(ch);
-        input.placeholder = 'Type a message…';
-      } else {
-        nameBox.textContent = 'First, type your name below and press Send.';
-        input.placeholder = 'Your name';
-      }
+        var s = el('span', '', 'You are '); var b = el('b', '', name); b.style.color = COLS[col]; s.appendChild(b);
+        var ch = el('button', 'hbLink', 'Change name'); ch.type = 'button'; ch.onclick = function () { name = ''; showName(); input.value = ''; input.focus(); };
+        nameBox.appendChild(s); nameBox.appendChild(ch); input.placeholder = 'Type a message…';
+      } else { nameBox.textContent = 'First, type your name below and press Send.'; input.placeholder = 'Your name'; }
     }
-    function askName() { name = ''; showName(); input.value = ''; input.focus(); }
     function hhmm(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
     function addMsg(m) {
-      var div = document.createElement('div'); div.className = 'hbM' + (m.n === name && myMsgs.has(m.m) ? ' mine' : '');
-      var b = document.createElement('b'); b.textContent = m.n; b.style.color = COLS[(m.c | 0) % 8];
-      var t = document.createElement('i'); t.textContent = hhmm(m.ts); b.appendChild(t);
-      var p = document.createElement('div'); p.textContent = m.m;
-      div.appendChild(b); div.appendChild(p);
+      var div = el('div', 'hbM' + (m.n === name && myMsgs.has(m.m) ? ' mine' : ''));
+      var b = el('b', '', m.n); b.style.color = COLS[(m.c | 0) % 8]; b.appendChild(el('i', '', hhmm(m.ts)));
+      div.appendChild(b); div.appendChild(el('div', '', m.m));
       var atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
       list.appendChild(div);
       while (list.children.length > 120) list.removeChild(list.children[1]);
       if (atBottom || div.classList.contains('mine')) list.scrollTop = list.scrollHeight;
     }
-    function sys(t) { var p = document.createElement('p'); p.className = 'hbSys'; p.textContent = t; list.appendChild(p); list.scrollTop = list.scrollHeight; }
+    function sys(t) { list.appendChild(el('p', 'hbSys', t)); list.scrollTop = list.scrollHeight; }
     function setUnread(n) { unread = n; dot.textContent = n > 9 ? '9+' : String(n); dot.style.display = n ? 'block' : 'none'; }
+    $('hbForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = input.value.replace(/\s+/g, ' ').trim(); if (!v) return;
+      if (!name) { setName(v); input.value = ''; return; }
+      if (!ws || ws.readyState !== 1) { sys('Not connected yet, trying again…'); return; }
+      myMsgs.add(v.slice(0, 240)); if (myMsgs.size > 50) myMsgs.delete(myMsgs.values().next().value);
+      send({ t: 'chat:say', n: name, m: v.slice(0, 240), c: col }); input.value = '';
+    });
 
+    // ---------- friends ----------
+    var fbody = $('hbFBody'), fdot = $('hbFDot');
+    function placeText(s) {
+      if (!s || !s.on) return 'Offline';
+      if (s.where === 'traprun' && s.room) return 'In Traprun room ' + s.room.toUpperCase();
+      return s.where === 'hub' ? 'On the hub' : 'Playing ' + (GAMES[s.where] || 'a game');
+    }
+    function joinUrl(s) { if (s.where === 'traprun' && s.room) return '/traprun/?join=' + s.room; return s.where === 'hub' ? '/' : '/' + s.where + '/'; }
+    function setFDot() { var n = requests.length; fdot.textContent = String(n); fdot.style.display = n ? 'block' : 'none'; }
+    function addFriend(code, nm, ok) {
+      code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return 'Friend codes are 6 letters and numbers.';
+      if (code === myCode) return "That's your own code!";
+      var f = findF(code);
+      if (f) { if (ok && !f.ok) { f.ok = true; saveFriends(); } return f.ok ? 'Already your friend.' : 'Request already sent.'; }
+      friends.push({ code: code, name: nm || '', ok: !!ok }); saveFriends(); watch();
+      return '';
+    }
+    function renderF() {
+      if (!fbody) return;
+      fbody.textContent = '';
+      if (!name) {
+        fbody.appendChild(el('p', 'hbNote', 'Pick a name so your friends know who you are.'));
+        var nf = el('form', 'hbRow'); var ni = el('input'); ni.placeholder = 'Your name'; ni.maxLength = 20; ni.setAttribute('aria-label', 'Your name');
+        nf.appendChild(ni); var nb = el('button', 'hbBtn', 'Save'); nb.type = 'submit'; nf.appendChild(nb);
+        nf.addEventListener('submit', function (e) { e.preventDefault(); var v = ni.value.trim(); if (v) setName(v); });
+        fbody.appendChild(nf); return;
+      }
+      fbody.appendChild(el('p', 'hbSec', 'Your friend code'));
+      var cb = el('div', 'hbCode'); cb.appendChild(el('b', '', myCode));
+      cb.appendChild(btn('Copy', 'sm w', function (e) {
+        var b = e.currentTarget;
+        try { navigator.clipboard.writeText(myCode).then(function () { b.textContent = 'Copied!'; }, function () { b.textContent = 'Copy it by hand'; }); } catch (_) { b.textContent = 'Copy it by hand'; }
+      }));
+      fbody.appendChild(cb);
+      fbody.appendChild(el('p', 'hbNote', 'Give this code to a friend so they can add you. You are ' + name + '.'));
+      if (codeTaken) fbody.appendChild(el('p', 'hbNote', 'Your friends list is open on another tab or device, so updates go there.'));
+
+      fbody.appendChild(el('p', 'hbSec', 'Add a friend'));
+      var af = el('form', 'hbRow'); var ai = el('input'); ai.placeholder = 'Their code'; ai.maxLength = 6; ai.setAttribute('aria-label', "Friend's code"); ai.style.textTransform = 'uppercase'; ai.style.letterSpacing = '2px';
+      af.appendChild(ai); var ab = el('button', 'hbBtn g', 'Add'); ab.type = 'submit'; af.appendChild(ab);
+      var amsg = el('p', 'hbNote', '');
+      af.addEventListener('submit', function (e) {
+        e.preventDefault(); var code = ai.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        var err = addFriend(code, '', false);
+        if (err) { amsg.textContent = err; return; }
+        send({ t: 'f:req', to: code }); ai.value = ''; renderF();
+        var m = fbody.querySelector('.hbAddMsg'); if (m) m.textContent = 'Friend request sent! They need to accept it.';
+      });
+      fbody.appendChild(af); amsg.className = 'hbNote hbAddMsg'; fbody.appendChild(amsg);
+
+      if (requests.length) {
+        fbody.appendChild(el('p', 'hbSec', 'Friend requests'));
+        requests.forEach(function (r) {
+          var row = el('div', 'hbF'); var w = el('div', 'who'); w.appendChild(el('b', '', r.name)); w.appendChild(el('small', '', 'wants to be your friend')); row.appendChild(w);
+          row.appendChild(btn('Accept', 'sm g', function () { acceptReq(r); }));
+          row.appendChild(btn('No', 'sm w', function () { requests = requests.filter(function (x) { return x.code !== r.code; }); setFDot(); renderF(); }));
+          fbody.appendChild(row);
+        });
+      }
+
+      fbody.appendChild(el('p', 'hbSec', 'Your friends'));
+      if (!friends.length) fbody.appendChild(el('p', 'hbNote', 'No friends added yet.'));
+      friends.slice().sort(function (a, b) { return ((status[b.code] || {}).on ? 1 : 0) - ((status[a.code] || {}).on ? 1 : 0); }).forEach(function (f) {
+        var s = status[f.code] || {}; if (s.on && s.name && s.name !== f.name) { f.name = s.name; saveFriends(); }
+        var row = el('div', 'hbF'); var d = el('span', 'on' + (s.on ? ' y' : '')); row.appendChild(d);
+        var w = el('div', 'who'); w.appendChild(el('b', '', f.name || f.code));
+        w.appendChild(el('small', '', f.ok ? placeText(s) : 'Waiting for them to accept')); row.appendChild(w);
+        if (f.ok && s.on) {
+          var here = s.where === WHERE && (s.where !== 'traprun' || !s.room || s.room === myRoom);
+          if (!here) row.appendChild(btn('Join', 'sm g', function () { location.href = joinUrl(s); }));
+          row.appendChild(btn('Invite', 'sm b', function (e) { invite(f, e.currentTarget); }));
+        }
+        var rm = el('button', 'rm', '×'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove ' + (f.name || f.code));
+        rm.addEventListener('click', function () { if (rm.dataset.sure) { friends = friends.filter(function (x) { return x.code !== f.code; }); saveFriends(); watch(); renderF(); } else { rm.dataset.sure = '1'; rm.textContent = 'Sure?'; rm.style.width = 'auto'; rm.style.fontSize = '13px'; } });
+        row.appendChild(rm);
+        fbody.appendChild(row);
+      });
+    }
+    function acceptReq(r) {
+      requests = requests.filter(function (x) { return x.code !== r.code; });
+      addFriend(r.code, r.name, true); var f = findF(r.code); if (f) { f.ok = true; f.name = r.name; saveFriends(); }
+      send({ t: 'f:accept', to: r.code }); watch(); setFDot(); renderF();
+    }
+    function invite(f, b) {
+      if (WHERE === 'traprun' && !myRoom) { b.textContent = 'Make a room first'; return; }
+      send({ t: 'f:invite', to: f.code }); b.textContent = 'Invited!'; b.disabled = true;
+    }
+    function toast(text, buttons, ms) {
+      var t = el('div', 'hbT'); t.appendChild(el('div', '', text));
+      var row = el('div', 'hbRow');
+      buttons.forEach(function (x) { row.appendChild(btn(x[0], 'sm ' + (x[1] || ''), function () { t.remove(); if (x[2]) x[2](); })); });
+      t.appendChild(row); toasts.appendChild(t);
+      while (toasts.children.length > 3) toasts.removeChild(toasts.firstChild);
+      if (ms) setTimeout(function () { t.remove(); }, ms);
+    }
+
+    // ---------- connection ----------
     function connect() {
       var url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
       try { ws = new WebSocket(url); } catch (e) { return; }
-      ws.onopen = function () { tries = 0; ws.send('{"t":"chat:join"}'); clearInterval(ping); ping = setInterval(function () { if (ws.readyState === 1) ws.send('{"t":"ping"}'); }, 10000); };
+      ws.onopen = function () { tries = 0; send({ t: 'chat:join' }); hello(); clearInterval(ping); ping = setInterval(function () { send({ t: 'ping' }); }, 10000); };
       ws.onmessage = function (e) {
         var m; try { m = JSON.parse(e.data); } catch (_) { return; }
-        if (m.t === 'chat:history') {
-          Array.prototype.slice.call(list.querySelectorAll('.hbM')).forEach(function (n) { n.remove(); });
-          (m.msgs || []).forEach(addMsg);
-        } else if (m.t === 'chat:msg') {
-          addMsg(m.msg);
-          if (!open && !(m.msg.n === name && myMsgs.has(m.msg.m))) setUnread(unread + 1);
-        } else if (m.t === 'chat:count') {
-          $('hbCount').textContent = m.c + ' here';
+        if (m.t === 'chat:history') { Array.prototype.slice.call(list.querySelectorAll('.hbM')).forEach(function (n) { n.remove(); }); (m.msgs || []).forEach(addMsg); }
+        else if (m.t === 'chat:msg') { addMsg(m.msg); if (open !== 'chat' && !(m.msg.n === name && myMsgs.has(m.msg.m))) setUnread(unread + 1); }
+        else if (m.t === 'chat:count') { $('hbCount').textContent = m.c + ' here'; }
+        else if (m.t === 'f:status') {
+          status[m.code] = m; var f = findF(m.code);
+          if (f && m.on && !f.ok) { f.ok = true; saveFriends(); } // they added us back
+          if (open === 'friends') renderF();
         }
+        else if (m.t === 'f:req') {
+          var f2 = findF(m.from.code);
+          if (f2) { if (!f2.ok) { f2.ok = true; f2.name = m.from.name; saveFriends(); send({ t: 'f:accept', to: m.from.code }); watch(); } renderF(); return; }
+          if (!requests.some(function (r) { return r.code === m.from.code; })) requests.push(m.from);
+          setFDot(); renderF();
+          toast(m.from.name + ' wants to be your friend.', [['Accept', 'g', function () { acceptReq(m.from); }], ['Later', 'w']]);
+        }
+        else if (m.t === 'f:accepted') {
+          var f3 = findF(m.from.code);
+          if (f3) { f3.ok = true; f3.name = m.from.name; saveFriends(); renderF(); toast(m.from.name + ' accepted your friend request!', [['OK', 'w']], 6000); }
+        }
+        else if (m.t === 'f:invite') {
+          var s = { where: m.where, room: m.room };
+          var what = (m.where === 'traprun' && m.room) ? 'Traprun room ' + m.room.toUpperCase() : (m.where === 'hub' ? 'the hub' : GAMES[m.where] || 'a game');
+          toast(m.from.name + ' invites you to ' + what + '!', [['Join', 'g', function () { location.href = joinUrl(s); }], ['No thanks', 'w']], 30000);
+        }
+        else if (m.t === 'f:err') { codeTaken = true; renderF(); }
       };
-      ws.onclose = function () { clearInterval(ping); if (tries++ < 20) setTimeout(connect, Math.min(1000 * tries, 8000)); };
+      ws.onclose = function () { clearInterval(ping); if (tries++ < 30) setTimeout(connect, Math.min(1000 * tries, 8000)); };
     }
-
-    function toggle(v) {
-      open = v === undefined ? !open : v;
-      panel.classList.toggle('open', open); panel.setAttribute('aria-hidden', open ? 'false' : 'true');
-      $('hbChat').setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (open) { setUnread(0); list.scrollTop = list.scrollHeight; setTimeout(function () { input.focus(); }, 230); }
-      else if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
-    }
-    $('hbChat').addEventListener('click', function () { toggle(); });
-    $('hbX').addEventListener('click', function () { toggle(false); });
-    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') toggle(false); });
-    $('hbForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var v = input.value.replace(/\s+/g, ' ').trim();
-      if (!v) return;
-      if (!name) { name = v.slice(0, 20); store('hubChatName', name); input.value = ''; showName(); return; }
-      if (!ws || ws.readyState !== 1) { sys('Not connected yet, trying again…'); return; }
-      myMsgs.add(v.slice(0, 240)); if (myMsgs.size > 50) myMsgs.delete(myMsgs.values().next().value);
-      ws.send(JSON.stringify({ t: 'chat:say', n: name, m: v.slice(0, 240), c: col }));
-      input.value = '';
-    });
-    showName(); connect();
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && ws && ws.readyState > 1) { tries = 0; connect(); } });
+    showName(); renderF(); setFDot(); connect();
   }
   if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
 })();
