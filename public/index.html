@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Harri's Game Hub</title>
-<meta name="claude:search" content="A game hub page that gathers browser games in one place: Harri Battle Chess, a chess battle game; Traprun, a build-then-race party platformer; Voice Changer, a guess-the-voice-effect game; Guess the Character, a multiplayer guess-who's-behind-the-door game; Zoomies at Home, a top-down dog arcade game; and a Chat app for messages and video calls. Each game has an illustrated logo card with chunky title lettering and a Play button that opens it. Chunky cards float on a starry purple-and-pink galaxy background, like a mini arcade or game launcher.">
+<meta name="claude:search" content="A game hub page that gathers browser games in one place: Harri Battle Chess, a chess battle game; Traprun, a build-then-race party platformer; Voice Changer, a guess-the-voice-effect game; Guess the Character, a multiplayer guess-who's-behind-the-door game; Zoomies at Home, a top-down dog arcade game; Blockfall 3D, a rhythm block-building game; and a Chat app for messages and video calls. Each game has an illustrated logo card with chunky title lettering and a Play button that opens it. Chunky cards float on a starry purple-and-pink galaxy background, like a mini arcade or game launcher.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -260,6 +260,44 @@ main{max-width:1240px;margin:0 auto;padding:20px 20px 56px;display:grid;grid-tem
       </a>
     </div>
   </article>
+  <article class="game">
+    <svg class="art" viewBox="0 0 320 200" role="img" aria-label="Blockfall 3D logo: blocky hills at dusk, a pickaxe and a pulsing beat bar">
+      <defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a5e"/><stop offset=".6" stop-color="#c2547a"/><stop offset="1" stop-color="#ff9a5c"/></linearGradient></defs>
+      <rect width="320" height="200" fill="url(#dusk)"/>
+      <circle cx="250" cy="70" r="22" fill="#ffd27a"/>
+      <g fill="#fff" opacity=".8"><rect x="30" y="22" width="3" height="3"/><rect x="90" y="40" width="2" height="2"/><rect x="150" y="18" width="3" height="3"/><rect x="200" y="34" width="2" height="2"/><rect x="290" y="20" width="3" height="3"/></g>
+      <!-- blocky hills -->
+      <g stroke="#0d2b30" stroke-width="3">
+        <path d="M0 140h40v-20h40v-20h40v30h40v-10h40v20h40v-30h40v20h40v70H0z" fill="#3f8f3a"/>
+        <path d="M0 160h320v40H0z" fill="#7a4f2a"/>
+      </g>
+      <g fill="#2f6e2b"><rect x="40" y="120" width="40" height="8"/><rect x="80" y="100" width="40" height="8"/><rect x="240" y="100" width="40" height="8"/></g>
+      <g fill="#5e3a1d" opacity=".7"><rect x="20" y="172" width="12" height="12"/><rect x="120" y="180" width="12" height="12"/><rect x="230" y="170" width="12" height="12"/></g>
+      <!-- pickaxe -->
+      <g transform="translate(160 84) rotate(-35)" stroke="#0d2b30" stroke-width="4" stroke-linejoin="round">
+        <rect x="-5" y="-6" width="10" height="70" fill="#a0672f"/>
+        <path d="M-44 -4 Q0 -30 44 -4 L36 6 Q0 -14 -36 6z" fill="#9fe7ff"/>
+      </g>
+      <!-- beat bar -->
+      <g transform="translate(70 150)">
+        <rect width="180" height="16" rx="8" fill="#0d2b30" opacity=".85"/>
+        <rect x="84" y="-3" width="12" height="22" rx="3" fill="#ff6b4a"/>
+        <g fill="#eef6f2"><rect x="20" y="4" width="6" height="8" rx="2"/><rect x="50" y="4" width="6" height="8" rx="2"/><rect x="124" y="4" width="6" height="8" rx="2"/><rect x="154" y="4" width="6" height="8" rx="2"/></g>
+      </g>
+      <!-- wordmark -->
+      <text x="160" y="52" text-anchor="middle" font-size="40" fill="#0d2b30" transform="translate(4 4)">BLOCKFALL 3D</text>
+      <text x="160" y="52" text-anchor="middle" font-size="40" fill="#ffc935" stroke="#0d2b30" stroke-width="7" stroke-linejoin="round" paint-order="stroke">BLOCKFALL 3D</text>
+    </svg>
+    <div class="body">
+      <h2>Blockfall 3D</h2>
+      <p>Mine, build and fight zombies in a blocky 3D world where everything moves to the beat. Hit your moves in time for Perfect and Good scores.</p>
+      <div class="tags"><span>3D</span><span>Building</span><span>Rhythm</span></div>
+      <a class="play" href="/blockfall/">
+        <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 1l14 8-14 8z" fill="currentColor"/></svg>Play
+      </a>
+    </div>
+  </article>
+
   <article class="game">
     <svg class="art" viewBox="0 0 320 200" role="img" aria-label="Chat logo: two speech bubbles and a green video camera">
       <rect width="320" height="200" fill="#3d8bff"/>
