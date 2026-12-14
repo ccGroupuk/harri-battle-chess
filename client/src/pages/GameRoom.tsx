@@ -18,6 +18,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useClaimXp } from "@/hooks/use-xp";
 import { celebrateWin, mournLoss } from "@/lib/celebrate";
+import { VillainChat } from "@/components/VillainChat";
 
 export default function GameRoom() {
   const [, params] = useRoute("/game/:id");
@@ -655,6 +656,16 @@ export default function GameRoom() {
           <PieceLegend />
         </div>
       </div>
+      {(isAIGame || isHarriSmash) && localBoard && (
+        <VillainChat
+          key={game.id}
+          gameMode={gameMode}
+          board={localBoard}
+          turn={localTurn}
+          isGameOver={!!game.isGameOver}
+          winner={game.winner}
+        />
+      )}
     </div>
   );
 }
