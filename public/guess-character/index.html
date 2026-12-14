@@ -105,10 +105,10 @@ input{width:100%;height:50px;border:3px solid var(--plum);border-radius:14px;pad
     <h2>Who's behind the door?</h2>
     <ul class="how">
       <li><b>100</b> Round 1: you only see their shadow.</li>
-      <li><b>60</b> Round 2: the door slides up. You see their feet!</li>
-      <li><b>30</b> Round 3: up to their tummy.</li>
+      <li><b>60</b> Round 2: the door lifts a little. Just their feet!</li>
+      <li><b>30</b> Round 3: up to their legs. Be quick!</li>
     </ul>
-    <p>First to guess gets 50 extra points. Guess wrong and you sit out until the next round.</p>
+    <p>First to guess gets 50 extra points. Guess wrong and you <b>lose 20 points</b> and sit out until the next round.</p>
     <p class="msg" id="homeMsg" role="alert" hidden></p>
     <label>Your name<input id="nameIn" maxlength="14" autocomplete="off" placeholder="Type your name"></label>
     <button class="btn" id="bMake" type="button">Play with friends</button>
@@ -161,8 +161,8 @@ input{width:100%;height:50px;border:3px solid var(--plum);border-radius:14px;pad
   const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } };
   const sess = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { return null; } };
   const COLS = ['#ff5a36', '#3d8bff', '#3ccf6e', '#b26bff', '#ff4f8b', '#ffc935', '#23b5a8', '#c98b4e', '#8fd16a', '#7df0ff'];
-  const OPEN = [0, .245, .5]; // how far up the door goes in each round
-  const ROUND = ['the shadow', 'the feet', 'the tummy'];
+  const OPEN = [0, .16, .34]; // how far up the door goes in each round
+  const ROUND = ['the shadow', 'the feet', 'the legs'];
 
   // ---------- sound ----------
   let ac = null, muted = store('gcMute') === '1';
@@ -276,7 +276,7 @@ input{width:100%;height:50px;border:3px solid var(--plum);border-radius:14px;pad
   let lastBlur = 0;
   function blur() {
     const gone = st.phase === 'guess' && !st.stage ? 1 - Math.max(0, endsAt - performance.now()) / length : st.phase === 'ready' ? 0 : 1;
-    const px = Math.round($('frame').clientWidth * (.062 - .036 * Math.ceil(gone * 10) / 10) * 2) / 2;
+    const px = Math.round($('frame').clientWidth * (.078 - .03 * Math.ceil(gone * 10) / 10) * 2) / 2;
     if (px !== lastBlur) { lastBlur = px; $('frame').style.setProperty('--blur', px + 'px'); }
   }
 
@@ -325,11 +325,11 @@ input{width:100%;height:50px;border:3px solid var(--plum);border-radius:14px;pad
     if (m.phase === 'ready') shout(m.num === 1 ? 'Get ready!' : 'Next door!', '', "Who's behind it?");
     else if (m.phase === 'reveal') shout(m.answer + '!', 'low ' + (m.you.right ? 'good' : ''), m.you.right ? 'You got it! +' + me.gain : m.players.some(p => p.right) ? 'Not this time' : 'Nobody got it!');
     else if (m.you.right) shout('You got it!', 'good fade', '+' + me.gain + (!m.solo && me.place === 1 ? ', first!' : ''));
-    else if (m.you.out) shout('Nope!', 'bad fade', m.stage < 2 ? 'Try again next round' : 'No more guesses');
+    else if (m.you.out) shout('Nope! −20', 'bad fade', m.stage < 2 ? 'Try again next round' : 'No more guesses');
     else shout('');
 
     const box = $('opts');
-    if (m.phase === 'ready') { box.replaceChildren(...Array.from({ length: 6 }, () => { const b = el('button', 'opt', '?'); b.disabled = true; return b; })); }
+    if (m.phase === 'ready') { box.replaceChildren(...Array.from({ length: 8 }, () => { const b = el('button', 'opt', '?'); b.disabled = true; return b; })); }
     else box.replaceChildren(...m.options.map(o => {
       const b = el('button', 'opt', o); b.type = 'button';
       if (m.you.wrong.includes(o)) b.classList.add('no');

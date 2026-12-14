@@ -25,9 +25,9 @@ function pair(cfg = {}) {
   return { g, a, b };
 }
 
-test('every character has a different name and six different answers', () => {
+test('every character has a different name and eight different answers', () => {
   assert.strictEqual(new Set(characters.map(c => c.name)).size, characters.length);
-  for (const c of characters) { const o = makeOptions(c); assert.strictEqual(new Set(o).size, 6); assert.ok(o.includes(c.name)); assert.ok(!c.svg.includes('undefined') && !c.svg.includes('NaN')); }
+  for (const c of characters) { const o = makeOptions(c); assert.strictEqual(new Set(o).size, 8); assert.ok(o.includes(c.name)); assert.ok(!c.svg.includes('undefined') && !c.svg.includes('NaN')); }
 });
 
 test('first to guess gets more than second, and the answer stays secret until the reveal', async () => {
@@ -82,4 +82,13 @@ test('playing alone has no first-place bonus and nobody can walk in', async () =
   const g = createGuessGame({ config: { ...fast, stageMs: [2000, 2000, 2000] } }), a = player(g, 'aaaaaaaaaaaa'), b = player(g, 'bbbbbbbbbbbb');
   a.say({ t: 'g:create', solo: true, name: 'Harri' }); b.say({ t: 'g:join', code: a.st.code }); assert.strictEqual(b.err.why, 'noroom');
   await until(() => a.st.phase === 'guess'); a.guess(answer(g, a)); assert.strictEqual(a.me().score, 100);
+});
+
+test('a wrong guess costs 20 points, but never takes you below 0', async () => {
+  const { g, a, b } = pair({ stageMs: [120, 120, 120] });
+  a.say({ t: 'g:start' }); await until(() => a.st.phase === 'guess');
+  a.guess(wrong(g, a)); assert.strictEqual(a.me().score, 0); // was 0, stays 0
+  b.guess(answer(g, b)); assert.strictEqual(b.me().score, 150);
+  await until(() => a.st.num === 2 && a.st.phase === 'guess');
+  b.guess(wrong(g, b)); assert.strictEqual(b.me().score, 130);
 });

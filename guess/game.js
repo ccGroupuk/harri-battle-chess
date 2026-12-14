@@ -9,9 +9,12 @@ const { characters } = require('./characters.js');
 
 const CFG = {
   doors: 8,
-  stageMs: [14000, 12000, 12000], // how long each round lasts
+  stageMs: [10000, 9000, 8000],   // how long each round lasts
   points: [100, 60, 30],          // for a right guess in round 1, 2, 3
   first: [50, 20, 10],            // extra for the 1st, 2nd, 3rd person to get it
+  wrongCost: 20,                  // points lost for a wrong guess (never below 0)
+  choices: 8,                     // answers to pick from
+  alike: 4,                       // how many of them look like the right one
   readyMs: 3500,                  // "get ready" before each door
   revealMs: 6000,
   earlyMs: 900,                   // pause when nobody is left to guess
@@ -28,11 +31,11 @@ function shuffle(a) {
   return a;
 }
 
-// 6 answers: the right one, up to 3 that look a bit like it, and the rest at random
-function makeOptions(answer) {
+// the right answer, some that look like it, and the rest at random
+function makeOptions(answer, choices = 8, nAlike = 4) {
   const others = shuffle(characters.filter(c => c !== answer));
-  const alike = others.filter(c => c.like === answer.like).slice(0, 3);
-  const rest = others.filter(c => !alike.includes(c)).slice(0, 5 - alike.length);
+  const alike = others.filter(c => c.like === answer.like).slice(0, nAlike);
+  const rest = others.filter(c => !alike.includes(c)).slice(0, choices - 1 - alike.length);
   return shuffle([answer, ...alike, ...rest]).map(c => c.name);
 }
 
@@ -84,7 +87,7 @@ function createGuessGame({ clean = (t, n) => String(t || '').trim().slice(0, n),
   function ready(r) {
     r.num++; r.phase = 'ready'; r.stage = 0; r.rightCount = 0;
     for (const p of r.players.values()) { p.wrong = []; p.right = null; p.out = false; p.gain = 0; p.place = 0; }
-    r.answer = r.queue[r.num - 1]; r.seen.add(r.answer.name); r.options = makeOptions(r.answer);
+    r.answer = r.queue[r.num - 1]; r.seen.add(r.answer.name); r.options = makeOptions(r.answer, cfg.choices, cfg.alike);
     wait(r, cfg.readyMs, () => { r.phase = 'guess'; for (const p of r.players.values()) sendDoor(r, p); stage(r, 0); });
     tell(r);
   }
@@ -124,7 +127,7 @@ function createGuessGame({ clean = (t, n) => String(t || '').trim().slice(0, n),
       p.right = pick; p.place = r.rightCount;
       p.gain = cfg.points[r.stage] + (r.solo ? 0 : cfg.first[r.rightCount - 1] || 0);
       p.score += p.gain;
-    } else { p.wrong.push(pick); p.out = true; }
+    } else { p.wrong.push(pick); p.out = true; p.score = Math.max(0, p.score - cfg.wrongCost); }
     maybeHurry(r);
     tell(r);
   }
