@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MessageCircle, Mic, MicOff, Send, Volume2, VolumeX, ChevronDown, ChevronUp } from "lucide-react";
 import { HERO_NAMES, isInCheck, type BoardState } from "@/lib/chess-engine";
 import { personaForMode, replyTo, reactTo, type GameEvent } from "@/lib/villain-brain";
+import { speakAs, stopSpeaking } from "@/lib/villain-voice";
 
 // Chat with the computer opponent: type or speak, and it talks back (out loud
 // if sound is on). It also reacts to captures, checks and the end of the game.
@@ -54,16 +55,10 @@ export function VillainChat({
   const SpeechRec: any = typeof window !== "undefined" ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null;
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
 
+  // Movie-villain voice (best accent this device has) plus their signature sound
   const speak = (line: string) => {
     if (!sound || !canSpeak) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(line);
-      u.pitch = persona.voice.pitch;
-      u.rate = persona.voice.rate;
-      u.lang = "en-GB";
-      window.speechSynthesis.speak(u);
-    } catch {}
+    speakAs(persona.id, line);
   };
 
   const villainSays = (line: string, delay = 700 + Math.random() * 600) => {
@@ -84,7 +79,7 @@ export function VillainChat({
     return () => {
       queue.current.forEach(clearTimeout);
       try {
-        window.speechSynthesis?.cancel();
+        stopSpeaking();
         recog.current?.abort?.();
       } catch {}
     };
@@ -163,7 +158,7 @@ export function VillainChat({
     setSound(on);
     try {
       localStorage.setItem("hbc_villain_voice", on ? "on" : "off");
-      if (!on) window.speechSynthesis?.cancel();
+      if (!on) stopSpeaking();
     } catch {}
   };
 
