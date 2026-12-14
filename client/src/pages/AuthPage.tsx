@@ -9,7 +9,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
-  const [username, setUsername] = useState("");
+  // This device remembers the last Hero Name used here
+  const [username, setUsername] = useState(() => {
+    try {
+      return localStorage.getItem("hbc_last_hero") || "";
+    } catch {
+      return "";
+    }
+  });
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const { loginMutation, registerMutation } = useAuth();
@@ -17,8 +24,14 @@ export default function AuthPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isLogin) {
+      try {
+        localStorage.setItem("hbc_last_hero", username.trim());
+      } catch {}
       loginMutation.mutate({ username, password, remember });
     } else {
+      try {
+        localStorage.setItem("hbc_last_hero", username.trim());
+      } catch {}
       registerMutation.mutate({ username, password });
     }
   };
