@@ -5,17 +5,19 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Shield, Skull, Loader2 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(true);
   const { loginMutation, registerMutation } = useAuth();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isLogin) {
-      loginMutation.mutate({ username, password });
+      loginMutation.mutate({ username, password, remember });
     } else {
       registerMutation.mutate({ username, password });
     }
@@ -82,6 +84,20 @@ export default function AuthPage() {
                 className="bg-background/50"
               />
             </div>
+            {isLogin && (
+              <label className="flex items-center gap-2.5 text-sm cursor-pointer select-none" htmlFor="remember">
+                <Checkbox
+                  id="remember"
+                  checked={remember}
+                  onCheckedChange={(v) => setRemember(v === true)}
+                  data-testid="checkbox-remember"
+                />
+                <span>
+                  Keep me logged in on this device
+                  <span className="block text-xs text-muted-foreground">Untick on a shared or school computer.</span>
+                </span>
+              </label>
+            )}
             <Button
               type="submit"
               className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-12"

@@ -25,6 +25,16 @@ async function comparePasswords(supplied: string, stored: string) {
   return timingSafeEqual(hashedBuf, suppliedBuf);
 }
 
+const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+
+// "Keep me logged in" unticked (e.g. a shared computer): forget you when the browser closes.
+function applyRememberChoice(req: any) {
+  if (req.body?.remember === false && req.session?.cookie) {
+    req.session.cookie.expires = false;
+    req.session.cookie.maxAge = null;
+  }
+}
+
 export function setupAuth(app: Express) {
   const store = new PostgresStore({
     pool,
@@ -32,12 +42,18 @@ export function setupAuth(app: Express) {
   });
 
   const sessionSettings: session.SessionOptions = {
-    secret: process.env.REPL_ID || "harri-battle-chess-secret",
+    secret: process.env.SESSION_SECRET || process.env.REPL_ID || "harri-battle-chess-secret",
     resave: false,
     saveUninitialized: false,
     store,
+    // Stay logged in: the cookie lasts a year and the year restarts every time
+    // you use the game, so you only type your password again on a new device.
+    rolling: true,
     cookie: {
       secure: app.get("env") === "production",
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: ONE_YEAR_MS,
     }
   };
 
@@ -104,6 +120,7 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/login", passport.authenticate("local"), (req, res) => {
+    applyRememberChoice(req);
     const { password: _p, ...safeUser } = req.user as any;
     res.status(200).json(safeUser);
   });
