@@ -38,6 +38,10 @@
             peers = Array.isArray(m.peers) ? m.peers : [];
             if (!done) { done = true; resolve(rm); }
             tell();
+          } else if (m.t === 'peer') {
+            const p = peers.find(x => x.peer === m.peer);
+            if (p) p.presence = m.presence; else peers.push({ peer: m.peer, presence: m.presence });
+            tell();
           }
         };
         ws.onclose = () => {

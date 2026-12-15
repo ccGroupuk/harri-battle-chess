@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Harri's Game Hub</title>
-<meta name="claude:search" content="A game hub page that gathers browser games in one place: Block Quest, a blocky 3D obby with XP levels and a coin shop; Harri Battle Chess, a chess battle game; Traprun, a build-then-race party platformer; Voice Changer, a guess-the-voice-effect game; Guess the Character, a multiplayer guess-who's-behind-the-door game; Zoomies at Home, a top-down dog arcade game; Blockfall 3D, a rhythm block-building game; Sky Glider, a 3D ring-flying game; and a Chat app for messages and video calls. Each game has an illustrated logo card with chunky title lettering and a Play button that opens it. Chunky cards float on a starry purple-and-pink galaxy background, like a mini arcade or game launcher.">
+<meta name="claude:search" content="A game hub page that gathers browser games in one place: Block Quest, a blocky 3D obby with XP levels and a coin shop; Harri Battle Chess, a chess battle game; Traprun, a build-then-race party platformer; Voice Changer, a guess-the-voice-effect game; Guess the Character, a multiplayer guess-who's-behind-the-door game; Zoomies at Home, a top-down dog arcade game; Blockfall 3D, a rhythm block-building game; Sky Glider, a 3D ring-flying game; Wet Floor, a school horror escape game; and a Chat app for messages and video calls. Each game has an illustrated logo card with chunky title lettering and a Play button that opens it. Chunky cards float on a starry purple-and-pink galaxy background, like a mini arcade or game launcher.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -371,6 +371,46 @@ main{max-width:1240px;margin:0 auto;padding:20px 20px 56px;display:grid;grid-tem
       <p>Fly through golden rings and dodge floating rocks in a sunset sky as you speed up. Spend coins in the hangar on upgrades, paint and trails for your plane.</p>
       <div class="tags"><span>3D</span><span>Flying</span><span>Upgrades</span></div>
       <a class="play" href="/sky-glider/">
+        <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 1l14 8-14 8z" fill="currentColor"/></svg>Play
+      </a>
+    </div>
+  </article>
+
+  <article class="game">
+    <svg class="art" viewBox="0 0 320 200" role="img" aria-label="Wet Floor logo: a yellow wet floor sign in a dark school corridor lit by a torch beam">
+      <defs>
+        <linearGradient id="wfwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1220"/><stop offset="1" stop-color="#1c2638"/></linearGradient>
+        <radialGradient id="wfbeam" cx="50%" cy="78%" r="55%"><stop offset="0" stop-color="#fff2b3" stop-opacity=".55"/><stop offset="1" stop-color="#fff2b3" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="320" height="200" fill="url(#wfwall)"/>
+      <!-- corridor -->
+      <path d="M0 0h100l30 60h60l30-60h100v200H0z" fill="#141c2c"/>
+      <path d="M130 60h60v70h-60z" fill="#070b14"/>
+      <g fill="#2a3550" stroke="#070b14" stroke-width="2"><rect x="22" y="40" width="34" height="90"/><rect x="264" y="40" width="34" height="90"/><rect x="70" y="56" width="22" height="66"/><rect x="228" y="56" width="22" height="66"/></g>
+      <g fill="#556585"><circle cx="50" cy="86" r="2.5"/><circle cx="270" cy="86" r="2.5"/></g>
+      <!-- flickering light -->
+      <rect x="140" y="8" width="40" height="6" rx="2" fill="#dfe8ff" opacity=".85"/>
+      <!-- wet floor with reflection -->
+      <path d="M0 130h320v70H0z" fill="#22304a"/>
+      <path d="M100 200l30-70h60l30 70z" fill="url(#wfbeam)"/>
+      <ellipse cx="160" cy="176" rx="70" ry="10" fill="#8fb4ff" opacity=".18"/>
+      <!-- sign -->
+      <g stroke="#1a1200" stroke-width="4" stroke-linejoin="round">
+        <path d="M140 172l20-92 20 92z" fill="#ffd21f"/>
+        <path d="M160 80l14 92" stroke="#c9a200" stroke-width="3"/>
+      </g>
+      <g transform="translate(160 122)"><circle r="12" fill="#1a1200"/><path d="M-3-7a3 3 0 1 1 6 0 3 3 0 1 1-6 0zM-6 8l3-11h6l3 11" fill="#ffd21f"/><path d="M-9 9h7" stroke="#ffd21f" stroke-width="2"/></g>
+      <!-- glowing eyes in the dark -->
+      <g fill="#ff3b3b"><circle cx="152" cy="92" r="2"/><circle cx="160" cy="92" r="2"/></g>
+      <!-- wordmark -->
+      <text x="160" y="46" text-anchor="middle" font-size="40" fill="#000" transform="translate(4 4)">WET FLOOR</text>
+      <text x="160" y="46" text-anchor="middle" font-size="40" fill="#ffd21f" stroke="#1a1200" stroke-width="7" stroke-linejoin="round" paint-order="stroke">WET FLOOR</text>
+    </svg>
+    <div class="body">
+      <h2>Wet Floor</h2>
+      <p>You're locked in a dark school at night. Find five keys and escape while hiding from three evil janitors, or play as a janitor and catch the pupils. Play alone or online with friends.</p>
+      <div class="tags"><span>Horror</span><span>3D</span><span>Online</span></div>
+      <a class="play" href="/wet-floor/">
         <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 1l14 8-14 8z" fill="currentColor"/></svg>Play
       </a>
     </div>

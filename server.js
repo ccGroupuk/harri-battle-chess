@@ -55,6 +55,14 @@ function broadcast(name) {
   for (const c of room.values()) if (c.ws.readyState === 1) c.ws.send(msg);
 }
 
+// just one player changed: send only theirs
+function broadcastOne(name, id) {
+  const room = rooms.get(name), c = room && room.get(id);
+  if (!c) return;
+  const msg = JSON.stringify({ t: 'peer', peer: id, presence: c.presence });
+  for (const o of room.values()) if (o.ws.readyState === 1) o.ws.send(msg);
+}
+
 function drop(name, id, ws) {
   const room = rooms.get(name);
   if (!room) return;
@@ -106,7 +114,7 @@ function fclean(m) {
 // ---- Guess the Character: rooms and scores live in guess/game.js ----
 const guessGame = createGuessGame({ clean });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 256 * 1024 });
 
 wss.on('connection', ws => {
   let roomName = null, id = null;
@@ -187,7 +195,7 @@ wss.on('connection', ws => {
       const c = rooms.get(roomName)?.get(id);
       if (!c || c.ws !== ws) return;
       for (const [k, v] of Object.entries(m.patch)) { if (v === null) delete c.presence[k]; else c.presence[k] = v; }
-      broadcast(roomName);
+      broadcastOne(roomName, id);
     } else if (m.t === 'leave') {
       if (roomName) drop(roomName, id, ws);
       roomName = null;
