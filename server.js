@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const { createGuessGame } = require('./guess/game.js');
+const { createAccounts } = require('./accounts/store.js');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = path.join(__dirname, 'public');
@@ -18,6 +19,7 @@ const server = http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end(); }
   if (p === '/health') { res.writeHead(200); return res.end('ok'); }
+  if (p.startsWith('/api/')) return api(p, req, res);
   const file = path.normalize(path.join(ROOT, p));
   if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
   fs.stat(file, (err, st) => {
@@ -36,6 +38,39 @@ function send(file, res) {
     const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
     res.end(buf);
+  });
+}
+
+// ---- profiles: /api/signup, /api/login, /api/me, /api/save, /api/logout ----
+const tries = new Map(); // ip -> { n, from } for log in / sign up, so nobody can guess passwords quickly
+function tooMany(ip, max) {
+  const now = Date.now(), t = tries.get(ip);
+  if (!t || now - t.from > 10 * 60 * 1000) { tries.set(ip, { n: 1, from: now }); return false; }
+  return ++t.n > max;
+}
+setInterval(() => { const now = Date.now(); for (const [ip, t] of tries) if (now - t.from > 10 * 60 * 1000) tries.delete(ip); }, 60000);
+
+function api(p, req, res) {
+  const out = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (req.method === 'GET' && p === '/api/me') { const r = accounts.me(token); return out(r.out ? 401 : 200, r); }
+  if (req.method !== 'POST') return out(405, { err: 'POST only' });
+  let body = '', big = false;
+  req.on('data', c => { body += c; if (body.length > 32 * 1024) { big = true; req.destroy(); } });
+  req.on('end', () => {
+    if (big) return;
+    let m; try { m = JSON.parse(body || '{}'); } catch { return out(400, { err: 'Bad request' }); }
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    if (p === '/api/signup' || p === '/api/login') {
+      if (tooMany(ip, 30)) return out(429, { err: 'Too many tries. Wait a few minutes.' });
+      const r = p === '/api/signup' ? accounts.signup(m) : accounts.login(m);
+      if (r.err) return out(r.locked ? 429 : 400, r);
+      secrets.set(r.profile.code, r.profile.secret);
+      return out(200, r);
+    }
+    if (p === '/api/save') { const r = accounts.update(token, m); return out(r.out ? 401 : 200, r); }
+    if (p === '/api/logout') return out(200, accounts.logout(token));
+    out(404, { err: 'Not found' });
   });
 }
 
@@ -107,6 +142,13 @@ function queue(code, obj) {
   if (q.some(x => x.t === obj.t && x.from.code === obj.from.code)) return;
   q.push(obj); if (q.length > 20) q.shift(); pending.set(code, q);
 }
+const accounts = createAccounts({
+  dir: process.env.DATA_DIR || path.join(__dirname, 'data'),
+  clean,
+  rude: t => { BAD.lastIndex = 0; return BAD.test(t.replace(/_/g, ' ')); },
+  claimable: (code, secret) => !secrets.has(code) || secrets.get(code) === secret
+});
+for (const [code, secret] of accounts.codes()) secrets.set(code, secret); // profile codes stay theirs
 function fclean(m) {
   return { name: clean(m.name, 20) || 'Someone', where: WHERE_OK.test(m.where) ? m.where : 'hub', room: /^[a-z]{4}$/.test(m.room || '') ? m.room : null };
 }
@@ -218,5 +260,7 @@ setInterval(() => {
   const now = Date.now();
   for (const ws of wss.clients) if (now - ws.seen > GONE_AFTER) ws.terminate();
 }, 10000);
+
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { accounts.flush(); process.exit(0); });
 
 server.listen(PORT, () => console.log(`Harri's Game Hub on port ${PORT}`));
