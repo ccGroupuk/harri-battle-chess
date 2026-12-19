@@ -123,7 +123,7 @@ const users = new Map();    // code -> { ws, name, where, room, watch:Set }
 const secrets = new Map();  // code -> secret, so nobody else can use your code
 const pending = new Map();  // code -> [{t, from:{code,name}, ...}] waiting until they come online
 const CODE_OK = /^[A-HJ-NP-Z2-9]{6}$/;
-const WHERE_OK = /^(hub|traprun|voice-changer|zoomies|guess-character)$/;
+const WHERE_OK = /^(hub|traprun|voice-changer|zoomies|guess-character|block-quest|blockfall|sky-glider|wet-floor|hot-ball)$/;
 function fsend(code, obj) {
   const u = users.get(code);
   if (u && u.ws.readyState === 1) { u.ws.send(JSON.stringify(obj)); return true; }
@@ -156,6 +156,104 @@ function fclean(m) {
 // ---- Guess the Character: rooms and scores live in guess/game.js ----
 const guessGame = createGuessGame({ clean });
 
+// ---- parties: friends who move between games together, with voice chat ----
+// The host leads: when the host opens a game, everyone else is sent there.
+// If every other member votes for the same different game, the whole party goes there.
+const parties = new Map();   // id -> { id, host, members: Map(code -> { name, seen }), invited: Set, votes: Map(code -> game), at: {where, room} }
+const partyOf = new Map();   // code -> party id
+const PARTY_MAX = 8;
+function newPartyId() { let s = ''; while (s.length < 10) s += Math.random().toString(36).slice(2); return s.slice(0, 10); }
+function partyState(P) {
+  return {
+    t: 'p:state', id: P.id, host: P.host,
+    members: [...P.members.entries()].map(([code, m]) => {
+      const u = users.get(code);
+      return { code, name: (u && u.name) || m.name, on: !!u, where: u ? u.where : null, room: u ? u.room : null, vote: P.votes.get(code) || null };
+    })
+  };
+}
+function partyTell(P, obj, except) { const msg = obj || partyState(P); for (const code of P.members.keys()) if (code !== except) fsend(code, msg); }
+function partyLeave(code) {
+  const id = partyOf.get(code), P = id && parties.get(id);
+  partyOf.delete(code);
+  if (!P) return;
+  P.members.delete(code); P.votes.delete(code);
+  partyTell(P, { t: 'p:sig', from: code, data: { type: 'bye' } });
+  if (!P.members.size) { parties.delete(id); return; }
+  if (P.host === code) P.host = [...P.members.keys()][0];
+  partyTell(P);
+}
+function partyGo(P, where, room, why, except) {
+  P.votes.clear();
+  partyTell(P, { t: 'p:go', where, room: room || null, why }, except);
+  partyTell(P);
+}
+// the host moved: bring everyone along (not to the hub, so they aren't pulled back while the host picks)
+function partyMoved(code) {
+  const id = partyOf.get(code), P = id && parties.get(id), u = users.get(code);
+  if (!P || !u) return;
+  if (P.members.has(code)) P.members.get(code).name = u.name;
+  if (P.host !== code) { partyTell(P); return; }
+  const at = { where: u.where, room: u.room || null };
+  const moved = !P.at || P.at.where !== at.where || P.at.room !== at.room;
+  P.at = at;
+  if (moved && at.where !== 'hub') partyGo(P, at.where, at.room, 'host', code); else partyTell(P);
+}
+function partyCheckVotes(P) {
+  const others = [...P.members.keys()].filter(c => c !== P.host);
+  if (!others.length) return;
+  const first = P.votes.get(others[0]);
+  if (!first || !others.every(c => P.votes.get(c) === first)) return;
+  const host = users.get(P.host);
+  if (host && host.where === first) { P.votes.clear(); return; }
+  partyGo(P, first, null, 'vote');
+}
+function partyMsg(ws, m) {
+  const me = ws.fcode, u = users.get(me);
+  if (!me || !u || u.ws !== ws) return;
+  const id = partyOf.get(me), P = id && parties.get(id);
+  if (m.t === 'p:hello') {               // a page loaded: tell them about their party, if it still exists
+    if (P && m.id === P.id) { P.members.get(me).seen = Date.now(); ws.send(JSON.stringify(partyState(P))); partyMoved(me); }
+    else if (m.id) ws.send('{"t":"p:gone"}');
+    return;
+  }
+  if (m.t === 'p:invite' && CODE_OK.test(m.to || '') && mutual(me, m.to)) {
+    let Q = P;
+    if (!Q) { Q = { id: newPartyId(), host: me, members: new Map([[me, { name: u.name, seen: Date.now() }]]), invited: new Set(), votes: new Map(), at: { where: u.where, room: u.room } }; parties.set(Q.id, Q); partyOf.set(me, Q.id); }
+    if (Q.members.size >= PARTY_MAX || Q.members.has(m.to)) { partyTell(Q); return; }
+    Q.invited.add(m.to);
+    fsend(m.to, { t: 'p:invite', id: Q.id, from: { code: me, name: u.name } });
+    partyTell(Q); return;
+  }
+  if (m.t === 'p:join') {
+    const Q = parties.get(m.id);
+    if (!Q || !Q.invited.has(me) || Q.members.size >= PARTY_MAX) { ws.send('{"t":"p:gone"}'); return; }
+    if (P && P !== Q) partyLeave(me);
+    Q.invited.delete(me); Q.members.set(me, { name: u.name, seen: Date.now() }); partyOf.set(me, Q.id);
+    partyTell(Q);
+    const h = users.get(Q.host);   // go straight to where the host is
+    if (h && h.where !== 'hub' && Q.host !== me) ws.send(JSON.stringify({ t: 'p:go', where: h.where, room: h.room || null, why: 'join' }));
+    return;
+  }
+  if (!P) return;
+  if (m.t === 'p:leave') { partyLeave(me); ws.send('{"t":"p:gone"}'); return; }
+  if (m.t === 'p:vote') {
+    if (m.game === null) P.votes.delete(me);
+    else if (WHERE_OK.test(m.game || '') && m.game !== 'hub') P.votes.set(me, m.game);
+    partyTell(P); partyCheckVotes(P); return;
+  }
+  if (m.t === 'p:sig' && CODE_OK.test(m.to || '') && P.members.has(m.to) && m.data && typeof m.data === 'object') {
+    fsend(m.to, { t: 'p:sig', from: me, data: m.data }); return;
+  }
+}
+// members who have been away for 3 minutes leave the party
+setInterval(() => {
+  const now = Date.now();
+  for (const P of [...parties.values()]) for (const [code, m] of [...P.members]) {
+    if (users.has(code)) m.seen = now; else if (now - (m.seen || 0) > 180000) partyLeave(code);
+  }
+}, 30000);
+
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 256 * 1024 });
 
 wss.on('connection', ws => {
@@ -180,11 +278,12 @@ wss.on('connection', ws => {
       for (const c of watch) ws.send(JSON.stringify(statusFor(c, m.code)));
       for (const x of (pending.get(m.code) || [])) ws.send(JSON.stringify(x));
       pending.delete(m.code);
-      tellWatchers(m.code); return;
+      tellWatchers(m.code); partyMoved(m.code); return;
     }
+    if (m.t && m.t.startsWith('p:')) { partyMsg(ws, m); return; }
     if (m.t && m.t.startsWith('f:') && !(ws.fcode && users.get(ws.fcode) && users.get(ws.fcode).ws === ws)) return;
     if (m.t === 'f:update') {
-      Object.assign(users.get(ws.fcode), fclean(m)); tellWatchers(ws.fcode); return;
+      Object.assign(users.get(ws.fcode), fclean(m)); tellWatchers(ws.fcode); partyMoved(ws.fcode); return;
     }
     if (m.t === 'f:watch') {
       const u = users.get(ws.fcode), before = u.watch;
@@ -247,7 +346,10 @@ wss.on('connection', ws => {
   ws.on('close', () => {
     guessGame.close(ws);
     if (chatters.delete(ws)) chatCount();
-    if (ws.fcode && users.get(ws.fcode) && users.get(ws.fcode).ws === ws) { users.delete(ws.fcode); tellWatchers(ws.fcode); }
+    if (ws.fcode && users.get(ws.fcode) && users.get(ws.fcode).ws === ws) {
+      users.delete(ws.fcode); tellWatchers(ws.fcode);
+      const P = parties.get(partyOf.get(ws.fcode)); if (P) { P.members.get(ws.fcode).seen = Date.now(); partyTell(P); }
+    }
     if (!roomName) return;
     const name = roomName, me = id;
     // give a dropped player a few seconds to reconnect before telling the others

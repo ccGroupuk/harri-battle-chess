@@ -9,7 +9,7 @@
   var mini = !!(me && me.getAttribute('data-mini') === '1'); // just the Hub button (for games on other sites)
   var showFriends = !(me && me.getAttribute('data-friends') === '0') && !base; // friend lists belong to the hub site
   var COLS = ['#ff5a36', '#3d8bff', '#2fa85a', '#b26bff', '#ff4f8b', '#e08a00', '#139a98', '#8a5a3b'];
-  var GAMES = { hub: 'the hub', traprun: 'Traprun', 'voice-changer': 'Voice Changer', zoomies: 'Zoomies', 'guess-character': 'Guess the Character' };
+  var GAMES = { hub: 'the hub', 'block-quest': 'Block Quest', 'guess-character': 'Guess the Character', traprun: 'Traprun', 'voice-changer': 'Voice Changer', zoomies: 'Zoomies', blockfall: 'Blockfall 3D', 'sky-glider': 'Sky Glider', 'wet-floor': 'Wet Floor', 'hot-ball': 'Hot Ball' };
   var ROOMS = { traprun: 1, 'guess-character': 1 }; // games with a 4-letter room friends can join
   var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -34,6 +34,7 @@
       '.hbDot{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ff3b5c;color:#fff;border:2px solid #2a1020;font-size:12px;font-style:normal;line-height:16px;text-align:center;display:none;box-sizing:border-box}' +
       '@media (max-width:520px){#hubBar .hbB span{display:none}#hubBar .hbB{width:40px;padding:0;justify-content:center}}' +
       (push ? push + '{padding-left:calc(env(safe-area-inset-left) + ' + pad + 'px)!important}@media (max-width:520px){' + push + '{padding-left:calc(env(safe-area-inset-left) + ' + padM + 'px)!important}}' : '') +
+      (push ? push.split(',').map(function (x) { return 'html.hbMicOn ' + x.trim(); }).join(',') + '{padding-left:calc(env(safe-area-inset-left) + ' + (pad + 48) + 'px)!important}@media (max-width:520px){' + push.split(',').map(function (x) { return 'html.hbMicOn ' + x.trim(); }).join(',') + '{padding-left:calc(env(safe-area-inset-left) + ' + (padM + 48) + 'px)!important}}' : '') +
       '.hbP{position:fixed;z-index:2147483001;top:0;right:0;bottom:0;width:min(360px,100vw);display:flex;flex-direction:column;background:#fff8ec;color:#2a1020;' +
       'border-left:4px solid #2a1020;box-shadow:-8px 0 0 rgba(42,16,32,.25);transform:translateX(105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s;font:600 15px/1.4 Nunito,system-ui,sans-serif;' +
       'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;box-sizing:border-box;text-align:left}' +
@@ -66,6 +67,9 @@
       '.hbAc .hbRow{flex-wrap:wrap}.hbAc label{font:800 13px Nunito,system-ui;display:flex;flex-direction:column;gap:4px}' +
       '.hbAc label.tick{flex-direction:row;align-items:center;gap:8px;font-size:14px;cursor:pointer}.hbAc label.tick input{flex:none;width:22px;height:22px;margin:0;accent-color:#2fa85a}' +
       '.hbAc .err{color:#c0182f;font:800 13px Nunito,system-ui;margin:0}.hbAc button[type=submit]{flex:1}' +
+      '#hbMic{background:#ffb3c7;width:40px;padding:0;justify-content:center}#hbMic.off{background:#ddd}#hbMic.off svg{opacity:.55}' +
+      '.hbParty{background:#eaf9ec;border:3px solid #2a1020;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}' +
+      '.hbParty select{flex:1;min-width:0;height:40px;border:3px solid #2a1020;border-radius:10px;font:700 15px Nunito,system-ui;color:#2a1020;background:#fff;padding:0 8px}' +
       '#hbToasts{position:fixed;z-index:2147483002;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 20px));pointer-events:none}' +
       '.hbT{pointer-events:auto;background:#fff8ec;color:#2a1020;border:3px solid #2a1020;border-radius:16px;box-shadow:4px 4px 0 #2a1020;padding:12px 14px;font:700 15px/1.35 Nunito,system-ui,sans-serif}' +
       '.hbT .hbRow{margin-top:10px;justify-content:flex-end}' +
@@ -156,7 +160,7 @@
       store('hubChatName', ''); store('hubFriendCode', myCode); store('hubFriendSecret', secret); store('hubFriends', '[]');
       codeTaken = false; showName(); setFDot(); renderA(); renderF(); reconnect();
     }
-    function hello() { if (!showFriends) return; send({ t: 'f:hello', code: myCode, secret: secret, name: name || 'Someone', where: WHERE, room: myRoom, watch: friends.map(function (f) { return f.code; }) }); }
+    function hello() { if (!showFriends) return; setTimeout(function () { if (partyId) send({ t: 'p:hello', id: partyId }); }, 0); send({ t: 'f:hello', code: myCode, secret: secret, name: name || 'Someone', where: WHERE, room: myRoom, watch: friends.map(function (f) { return f.code; }) }); }
     function update() { if (!showFriends) return; send({ t: 'f:update', name: name || 'Someone', where: WHERE, room: myRoom }); }
     function watch() { if (!showFriends) return; send({ t: 'f:watch', watch: friends.map(function (f) { return f.code; }) }); }
     function setName(n) { name = n.slice(0, 20); store('hubChatName', name); showName(); update(); renderF(); renderA(); sync(); }
@@ -289,6 +293,7 @@
         nf.addEventListener('submit', function (e) { e.preventDefault(); var v = ni.value.trim(); if (v) setName(v); });
         fbody.appendChild(nf); return;
       }
+      renderParty();
       fbody.appendChild(el('p', 'hbSec', 'Your friend code'));
       var cb = el('div', 'hbCode'); cb.appendChild(el('b', '', myCode));
       cb.appendChild(btn('Copy', 'sm w', function (e) {
@@ -333,6 +338,7 @@
           var here = s.where === WHERE && (!ROOMS[s.where] || !s.room || s.room === myRoom);
           if (!here) row.appendChild(btn('Join', 'sm g', function () { location.href = joinUrl(s); }));
           row.appendChild(btn('Invite', 'sm b', function (e) { invite(f, e.currentTarget); }));
+          if (!inParty(f.code)) row.appendChild(btn('Party', 'sm', function (e) { send({ t: 'p:invite', to: f.code }); e.currentTarget.textContent = 'Invited!'; e.currentTarget.disabled = true; }));
         }
         var rm = el('button', 'rm', '×'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove ' + (f.name || f.code));
         rm.addEventListener('click', function () { if (rm.dataset.sure) { friends = friends.filter(function (x) { return x.code !== f.code; }); saveFriends(); watch(); renderF(); } else { rm.dataset.sure = '1'; rm.textContent = 'Sure?'; rm.style.width = 'auto'; rm.style.fontSize = '13px'; } });
@@ -356,6 +362,144 @@
       t.appendChild(row); toasts.appendChild(t);
       while (toasts.children.length > 3) toasts.removeChild(toasts.firstChild);
       if (ms) setTimeout(function () { t.remove(); }, ms);
+    }
+
+    // ---------- party: go to games together, with voice chat ----------
+    var party = null, partyId = store('hubParty') || '', going = false;
+    var voiceOn = store('hubVoice') === '1', muted = store('hubMute') === '1', mic = null, pcs = {}, iceWait = {}, audios = {}, needTap = false;
+    function inParty(code) { return !!(party && party.members.some(function (x) { return x.code === code; })); }
+    function setParty(p) {
+      var was = party; party = p; partyId = p ? p.id : ''; store('hubParty', partyId);
+      if (!p) { stopVoice(true); if (was) toast('You left the party.', [['OK', 'w']], 4000); }
+      else {
+        if (!was) { sayHi(); if (voiceOn) startVoice(true); }
+        Object.keys(pcs).forEach(function (c) { if (!inParty(c)) closePc(c); });
+        syncPeers();
+      }
+      setMicBtn(); renderF();
+    }
+    function hostName() { var h = party && party.members.filter(function (x) { return x.code === party.host; })[0]; return h ? h.name : 'the host'; }
+    function partyGo(m) {
+      var s = { where: m.where, room: m.room };
+      if (going || (m.where === WHERE && (!ROOMS[m.where] || !m.room || m.room === myRoom))) return;
+      going = true;
+      var why = m.why === 'vote' ? 'The party voted for ' + GAMES[m.where] + '!' : 'Following ' + hostName() + ' to ' + GAMES[m.where] + '…';
+      toast(why, [], 0);
+      setTimeout(function () { location.href = joinUrl(s); }, 1500);
+    }
+    function renderParty() {
+      var box = el('div', 'hbParty');
+      if (!party) {
+        box.appendChild(el('b', '', 'Party'));
+        box.appendChild(el('p', 'hbNote', 'Tap Party next to an online friend to invite them. In a party you go to games together and can talk to each other.'));
+        fbody.appendChild(box); return;
+      }
+      var amHost = party.host === myCode;
+      box.appendChild(el('b', '', amHost ? 'Your party (you are the host)' : hostName() + '\'s party'));
+      party.members.forEach(function (x) {
+        var row = el('div', 'hbF'); row.appendChild(el('span', 'on' + (x.on ? ' y' : '')));
+        var w = el('div', 'who'); w.appendChild(el('b', '', (x.code === myCode ? 'You' : x.name) + (x.code === party.host ? ' ★ host' : '')));
+        w.appendChild(el('small', '', (x.on ? placeText({ on: true, where: x.where, room: x.room }) : 'Away') + (x.vote ? ' · votes ' + GAMES[x.vote] : ''))); row.appendChild(w);
+        box.appendChild(row);
+      });
+      var vr = el('div', 'hbRow');
+      if (!voiceOn) vr.appendChild(btn('Join voice', 'sm g', function () { startVoice(false); }));
+      else { vr.appendChild(btn(muted ? 'Unmute' : 'Mute', 'sm b', toggleMute)); vr.appendChild(btn('Leave voice', 'sm w', function () { stopVoice(false); })); }
+      if (needTap) vr.appendChild(btn('Tap to hear', 'sm', playAll));
+      box.appendChild(vr);
+      if (!amHost) {
+        var mine = (party.members.filter(function (x) { return x.code === myCode; })[0] || {}).vote;
+        var vf = el('form', 'hbRow'); var sel = el('select'); sel.setAttribute('aria-label', 'Vote for a game');
+        Object.keys(GAMES).forEach(function (g) { if (g === 'hub') return; var o = el('option', '', GAMES[g]); o.value = g; if (g === mine) o.selected = true; sel.appendChild(o); });
+        vf.appendChild(sel); var vb = el('button', 'hbBtn sm', mine ? 'Change vote' : 'Vote'); vb.type = 'submit'; vf.appendChild(vb);
+        vf.addEventListener('submit', function (e) { e.preventDefault(); send({ t: 'p:vote', game: sel.value }); });
+        box.appendChild(vf);
+        if (mine) box.appendChild(btn('Cancel my vote', 'sm w', function () { send({ t: 'p:vote', game: null }); }));
+      }
+      box.appendChild(el('p', 'hbNote', 'Everyone goes where the host goes. If everyone else votes for the same game, the whole party goes there instead.'));
+      box.appendChild(btn('Leave party', 'sm w', function () { send({ t: 'p:leave' }); }));
+      fbody.appendChild(box);
+    }
+
+    // voice: a direct audio link to each other party member
+    function setMicBtn() {
+      var b = $('hbMic');
+      document.documentElement.classList.toggle('hbMicOn', !!(party && voiceOn));
+      if (!party || !voiceOn) { if (b) b.remove(); return; }
+      if (!b) {
+        b = document.createElement('button'); b.id = 'hbMic'; b.type = 'button'; b.className = 'hbB';
+        b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+        b.addEventListener('click', function () { if (needTap) playAll(); toggleMute(); });
+        bar.appendChild(b);
+      }
+      b.classList.toggle('off', muted);
+      b.setAttribute('aria-label', muted ? 'Unmute your microphone' : 'Mute your microphone');
+      b.title = muted ? 'Muted: tap to talk' : 'Party voice is on: tap to mute';
+    }
+    function toggleMute() {
+      muted = !muted; store('hubMute', muted ? '1' : '0');
+      if (mic) mic.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
+      setMicBtn(); renderF();
+    }
+    function startVoice(quiet) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { if (!quiet) toast("This browser can't do voice chat.", [['OK', 'w']], 5000); return; }
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (st) {
+        mic = st; voiceOn = true; store('hubVoice', '1');
+        mic.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
+        Object.keys(pcs).forEach(function (c) { try { pcs[c].tr.sender.replaceTrack(mic.getAudioTracks()[0]); } catch (e) {} });
+        syncPeers(); setMicBtn(); renderF();
+      }, function () {
+        voiceOn = false; store('hubVoice', '0'); setMicBtn(); renderF();
+        if (!quiet) toast('Voice chat needs your microphone. Allow it in your browser and try again.', [['OK', 'w']], 7000);
+      });
+    }
+    function stopVoice(all) {
+      if (mic) mic.getTracks().forEach(function (t) { t.stop(); }); mic = null;
+      if (!all) { voiceOn = false; store('hubVoice', '0'); Object.keys(pcs).forEach(function (c) { try { pcs[c].tr.sender.replaceTrack(null); } catch (e) {} }); }
+      if (all) Object.keys(pcs).forEach(closePc);
+      setMicBtn(); renderF();
+    }
+    function closePc(c) { var x = pcs[c]; if (x) { try { x.pc.close(); } catch (e) {} } delete pcs[c]; delete iceWait[c]; if (audios[c]) { audios[c].remove(); delete audios[c]; } }
+    function sayHi() { if (party) party.members.forEach(function (x) { if (x.code !== myCode && x.on) send({ t: 'p:sig', to: x.code, data: { type: 'hi' } }); }); }
+    function makePc(c) {
+      closePc(c);
+      var pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] });
+      var tr = pc.addTransceiver('audio', { direction: 'sendrecv' });
+      if (mic) tr.sender.replaceTrack(mic.getAudioTracks()[0]).catch(function () {});
+      pc.onicecandidate = function (e) { if (e.candidate) send({ t: 'p:sig', to: c, data: { type: 'ice', c: e.candidate.toJSON() } }); };
+      pc.ontrack = function (e) {
+        var a = audios[c]; if (!a) { a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); a.style.display = 'none'; document.body.appendChild(a); audios[c] = a; }
+        a.srcObject = (e.streams && e.streams[0]) || new MediaStream([e.track]);
+        a.play().catch(function () { if (!needTap) { needTap = true; renderF(); toast('Your party is talking. Tap to hear them.', [['Tap to hear', 'g', playAll]], 0); } });
+      };
+      pcs[c] = { pc: pc, tr: tr };
+      return pcs[c];
+    }
+    function playAll() { needTap = false; Object.keys(audios).forEach(function (c) { audios[c].play().catch(function () {}); }); renderF(); }
+    // the member with the smaller code starts each link
+    function syncPeers() {
+      if (!party || !window.RTCPeerConnection) return;
+      party.members.forEach(function (x) {
+        if (x.code === myCode || !x.on || pcs[x.code] || myCode > x.code) return;
+        var p = makePc(x.code).pc;
+        p.createOffer().then(function (o) { return p.setLocalDescription(o); }).then(function () { send({ t: 'p:sig', to: x.code, data: { type: 'offer', sdp: p.localDescription.toJSON ? p.localDescription.toJSON() : p.localDescription } }); }).catch(function () {});
+      });
+    }
+    function onSig(from, d) {
+      if (!party || !inParty(from) || !window.RTCPeerConnection) return;
+      if (d.type === 'hi' || d.type === 'bye') { closePc(from); if (d.type === 'hi') syncPeers(); return; }
+      if (d.type === 'offer') {
+        var p = makePc(from).pc;
+        p.setRemoteDescription(d.sdp).then(function () { (iceWait[from] || []).forEach(function (c) { p.addIceCandidate(c).catch(function () {}); }); iceWait[from] = []; return p.createAnswer(); })
+          .then(function (a) { return p.setLocalDescription(a); }).then(function () { send({ t: 'p:sig', to: from, data: { type: 'answer', sdp: p.localDescription.toJSON ? p.localDescription.toJSON() : p.localDescription } }); }).catch(function () {});
+      } else if (d.type === 'answer' && pcs[from]) {
+        var q = pcs[from].pc;
+        q.setRemoteDescription(d.sdp).then(function () { (iceWait[from] || []).forEach(function (c) { q.addIceCandidate(c).catch(function () {}); }); iceWait[from] = []; }).catch(function () {});
+      } else if (d.type === 'ice') {
+        var x = pcs[from];
+        if (x && x.pc.remoteDescription) x.pc.addIceCandidate(d.c).catch(function () {});
+        else (iceWait[from] = iceWait[from] || []).push(d.c);
+      }
     }
 
     // ---------- connection ----------
@@ -390,6 +534,13 @@
           toast(m.from.name + ' invites you to ' + what + '!', [['Join', 'g', function () { location.href = joinUrl(s); }], ['No thanks', 'w']], 30000);
         }
         else if (m.t === 'f:err') { codeTaken = true; renderF(); }
+        else if (m.t === 'p:state') { setParty(m); }
+        else if (m.t === 'p:gone') { setParty(null); }
+        else if (m.t === 'p:invite') {
+          toast(m.from.name + ' invites you to a party! You\'ll go to games together and can talk.', [['Join party', 'g', function () { send({ t: 'p:join', id: m.id }); }], ['No thanks', 'w']], 45000);
+        }
+        else if (m.t === 'p:go') { partyGo(m); }
+        else if (m.t === 'p:sig') { onSig(m.from, m.data || {}); }
       };
       ws.onclose = function () { clearInterval(ping); if (tries++ < 30) setTimeout(connect, Math.min(1000 * tries, 8000)); };
     }
