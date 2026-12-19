@@ -41,8 +41,9 @@
         var m; try { m = JSON.parse(e.data); } catch (_) { return; }
         if (m.t === 'peer') {
           var found = false;
-          peers.forEach(function (p) { if (p.peer === m.peer) { p.presence = m.presence; found = true; } });
-          if (!found) peers.push({ peer: m.peer, presence: m.presence });
+          var merge = function (pr) { pr = pr || {}; if (m.patch) { for (var k in m.patch) { if (m.patch[k] === null) delete pr[k]; else pr[k] = m.patch[k]; } return pr; } return m.presence || {}; };
+          peers.forEach(function (p) { if (p.peer === m.peer) { p.presence = merge(p.presence); found = true; } });
+          if (!found) peers.push({ peer: m.peer, presence: merge({}) });
           if (ready) tell();
           return;
         }

@@ -39,8 +39,9 @@
             if (!done) { done = true; resolve(rm); }
             tell();
           } else if (m.t === 'peer') {
+            const merge = pr => { pr = pr || {}; if (m.patch) { for (const k in m.patch) { if (m.patch[k] === null) delete pr[k]; else pr[k] = m.patch[k]; } return pr; } return m.presence || {}; };
             const p = peers.find(x => x.peer === m.peer);
-            if (p) p.presence = m.presence; else peers.push({ peer: m.peer, presence: m.presence });
+            if (p) p.presence = merge(p.presence); else peers.push({ peer: m.peer, presence: merge({}) });
             tell();
           }
         };

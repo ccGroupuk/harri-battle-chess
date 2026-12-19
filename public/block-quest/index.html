@@ -61,6 +61,15 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
     </div>
   </div>
   <div id="toasts" aria-live="polite"></div>
+  <div id="netChip" class="chip" hidden></div>
+  <div id="cdown" hidden></div>
+  <div class="ov" id="netPanel" hidden><div class="panel">
+    <h2 style="font-size:32px;color:var(--violet)">Race room</h2>
+    <p style="margin:0">Room code <b id="npCode" style="font-size:30px;letter-spacing:4px"></b></p>
+    <ul id="npList"></ul>
+    <p id="npMsg" style="margin:0"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="npb" id="npStart">Start race</button><button class="npb" id="npLeave" style="background:#fff4e0">Leave</button></div>
+  </div></div>
   <div id="flash"></div>
 
 <style>
@@ -75,6 +84,18 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 <style>
 .ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(22,11,64,.55);backdrop-filter:blur(3px);overflow:auto}
 .ov[hidden]{display:none}
+.onl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.onl input{width:110px;min-height:44px;border-radius:999px;border:2px solid #fff;background:rgba(255,255,255,.1);color:#fff;font:800 18px Nunito,sans-serif;text-align:center;letter-spacing:3px;text-transform:uppercase}
+.onl input::placeholder{color:rgba(255,255,255,.6)}
+#nMsg{color:#ffc935;font-weight:800}
+#npList{list-style:none;margin:0;padding:0;display:grid;gap:6px;width:100%}
+#npList li{border:3px solid var(--plum);border-left:12px solid var(--c);border-radius:12px;padding:6px 12px;font-weight:800;text-align:left}
+.npb{min-height:48px;padding:6px 26px;border-radius:999px;border:3px solid var(--plum);background:var(--sun);font:800 19px Nunito,sans-serif;color:#2a1020}
+.npb:disabled{opacity:.5}
+#netChip{position:absolute;top:70px;right:10px;padding:8px 12px;display:grid;gap:3px;font:800 14px Nunito,sans-serif;pointer-events:none;max-width:220px}
+#netChip span{border-left:6px solid var(--c);padding-left:6px}
+#cdown{position:absolute;inset:0;display:grid;place-items:center;font:120px 'Lilita One',Impact,sans-serif;color:#ffc935;-webkit-text-stroke:5px #2a1020;pointer-events:none}
+#cdown[hidden]{display:none}
 .panel{background:var(--card);color:var(--ink);border:4px solid var(--plum);border-radius:24px;box-shadow:8px 8px 0 var(--violet);width:min(100%,560px);padding:24px;display:grid;gap:14px;text-align:center;justify-items:center}
 .logo{width:min(100%,380px);height:auto}
 .stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -157,6 +178,10 @@ button.pill:hover{background:rgba(255,255,255,.1)}
         <a class="tile" href="https://claude.ai/artifact/UydZ5TqwiAR4avEokedg17" target="_blank" rel="noopener"><span class="th" style="--a:#7d5cff;--b:#160b40"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="20" cy="18" r="1.5" fill="#fff"/><circle cx="80" cy="12" r="1.5" fill="#fff"/><circle cx="86" cy="44" r="1.2" fill="#fff"/><path d="M50 52C40 30 26 28 18 32c6 4 8 12 6 20 8-6 18-4 26 0zM50 52c10-22 24-24 32-20-6 4-8 12-6 20-8-6-18-4-26 0z" fill="#fff" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><rect x="43" y="26" width="14" height="12" fill="#f5cd30" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><rect x="42" y="38" width="16" height="16" fill="#3d8bff" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><text x="50" y="80" text-anchor="middle" font-size="20" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">+1 FLIGHT</text></svg></span><b>+1 Flight Every Second</b><small>Simulator</small></a><a class="tile" href="https://claude.ai/artifact/VHSBz4n5YzaUpTjYd6Nx5H" target="_blank" rel="noopener"><span class="th" style="--a:#ff5a36;--b:#5a1030"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#14082e" stroke-width="3" stroke-linejoin="round"><rect x="10" y="20" width="34" height="14" fill="#c4452f"/><rect x="10" y="34" width="20" height="14" fill="#c4452f"/><rect x="62" y="22" width="30" height="14" fill="#c4452f"/><rect x="72" y="36" width="20" height="14" fill="#c4452f"/><rect x="40" y="28" width="22" height="22" rx="4" fill="#e0392b"/></g><g fill="#c4452f" stroke="#14082e" stroke-width="2"><rect x="30" y="50" width="8" height="8"/><rect x="62" y="54" width="7" height="7"/><rect x="50" y="14" width="6" height="6"/></g><text x="50" y="82" text-anchor="middle" font-size="16" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">+1 STRENGTH</text></svg></span><b>+1 Strength Every Second</b><small>Simulator</small></a><a class="tile" href="https://claude.ai/artifact/JNEXrjQN6p6yCrFJ1jLBvS" target="_blank" rel="noopener"><span class="th" style="--a:#19b8ff;--b:#1a2a7a"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"><path d="M8 30h22M4 42h26M10 54h18"/></g><g stroke="#14082e" stroke-width="3" stroke-linejoin="round"><rect x="44" y="14" width="16" height="14" fill="#f5cd30"/><rect x="40" y="28" width="22" height="20" fill="#ff5a36"/><rect x="30" y="30" width="10" height="16" fill="#f5cd30" transform="rotate(30 35 30)"/><rect x="62" y="30" width="10" height="16" fill="#f5cd30" transform="rotate(-30 67 30)"/><rect x="40" y="48" width="10" height="14" fill="#2b2b55" transform="rotate(25 45 48)"/><rect x="52" y="48" width="10" height="14" fill="#2b2b55" transform="rotate(-25 57 48)"/></g><text x="50" y="84" text-anchor="middle" font-size="20" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">+1 SPEED</text></svg></span><b>+1 Speed Every Second</b><small>Simulator</small></a><a class="tile" href="https://claude.ai/artifact/Qw5GEQnBWXuKxv5qv38YrZ" target="_blank" rel="noopener"><span class="th" style="--a:#3cb34a;--b:#0f3a2a"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#14082e" stroke-width="3" stroke-linejoin="round"><ellipse cx="50" cy="42" rx="17" ry="22" fill="#ffc935"/><path d="M38 38l6 4 6-5 6 5 6-4" fill="none"/><rect x="14" y="40" width="8" height="18" rx="2" fill="#8a8a99"/><rect x="78" y="40" width="8" height="18" rx="2" fill="#8a8a99"/><rect x="22" y="47" width="56" height="4" fill="#c0c0cc"/></g><text x="50" y="84" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">EGG HEIST</text></svg></span><b>Muscle Egg Heist</b><small>Steal eggs, train strength</small></a><a class="tile" href="https://harri-battle-chess-production.up.railway.app/" target="_blank" rel="noopener"><span class="th" style="--a:#6a3fb5;--b:#1e1240"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff4e0" stroke="#14082e" stroke-width="3" stroke-linejoin="round"><path d="M46 12h8v6h6v8h-6v6h-8v-6h-6v-8h6z"/><path d="M36 34h28l-4 10H40z"/><path d="M40 44h20l5 22H35z"/><rect x="30" y="66" width="40" height="7" rx="3"/></g><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">CHESS</text></svg></span><b>Harri Battle Chess</b><small>Strategy</small></a><a class="tile" href="/traprun/"><span class="th" style="--a:#3d9bff;--b:#1a3a8a"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 66l7-14 7 14 7-14 7 14 7-14 7 14" fill="#c9cdd6" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><path d="M76 66V20" stroke="#14082e" stroke-width="4"/><path d="M78 22h16l-5 8 5 8H78z" fill="#ff5a36" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><rect x="56" y="30" width="16" height="14" rx="5" fill="#ff5a36" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">TRAPRUN</text></svg></span><b>Traprun</b><small>Party platformer</small></a><a class="tile" href="/voice-changer/"><span class="th" style="--a:#ff4f8b;--b:#7a1d6b"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="30" y="14" width="40" height="52" rx="10" fill="#2747d6" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="46" r="11" fill="#1b33a8" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><path d="M36 26q7-8 14 0t14 0" stroke="#7dffb0" stroke-width="3" fill="none"/><path d="M22 28q-8 12 0 24M78 28q8 12 0 24" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">VOICE</text></svg></span><b>Voice Changer</b><small>Guessing game</small></a><a class="tile" href="/zoomies/"><span class="th" style="--a:#2fb8a8;--b:#155a7a"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-20 50 40)"><path d="M30 34h40a8 8 0 1 1 5 10 8 8 0 1 1-5 10H30a8 8 0 1 1-5-10 8 8 0 1 1 5-10z" fill="#fff" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/></g><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">ZOOMIES</text></svg></span><b>Zoomies at Home</b><small>Arcade</small></a><a class="tile" href="https://chat-web-production-97e2dbda.up.railway.app/" target="_blank" rel="noopener"><span class="th" style="--a:#4f6dff;--b:#22237a"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M40 12h42c6 0 10 4 10 10v18c0 6-4 10-10 10h-6l2 10-12-10H40c-6 0-10-4-10-10V22c0-6 4-10 10-10z" fill="#ffc935" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><path d="M14 30h34c6 0 9 4 9 9v14c0 5-3 9-9 9H28l-12 9 3-9h-5c-6 0-9-4-9-9V39c0-5 3-9 9-9z" fill="#fff4e0" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">CHAT</text></svg></span><b>Chat</b><small>Messages and calls</small></a>
       </div>
 
+      <h2 class="rt">Race your friends online</h2>
+      <div class="onl"><button class="pill on" id="nMake">Make a room</button><input id="nCode" maxlength="4" placeholder="CODE" aria-label="Room code"><button class="pill on" id="nJoin">Join</button><span id="nMsg"></span></div>
+      <p class="small" style="margin-top:6px">Everyone races the same stage. First to the trophy wins extra coins.</p>
+
       <h2 class="rt">Shop picks</h2>
       <div class="rowx" id="picks"></div>
 
@@ -198,6 +223,7 @@ button.pill:hover{background:rgba(255,255,255,.1)}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="/room.js?v=3"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -330,7 +356,7 @@ function openShop(t){if(typeof t==='string')tab=t;if(mode==='shop')return;back=m
 function closeShop(){$('shop').hidden=true;mode=back;if(mode==='home')$('home').hidden=false;else $('c').focus()}
 $('shopBtn').onclick=()=>openShop('xp');$('navShop').onclick=()=>openShop('xp');$('navAv').onclick=()=>openShop('hat');$('picks').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)openShop(b.dataset.tab)});$('closeShop').onclick=closeShop;
 $('playBtn').onclick=()=>{mode='play';$('home').hidden=true;$('c').focus()};
-function goHome(){mode='home';$('home').hidden=false;for(const q in K)K[q]=false;hud()}
+function goHome(){if(NET.rm){netLeave();toast('You left the race room')}mode='home';$('home').hidden=false;for(const q in K)K[q]=false;hud()}
 $('homeBtn').onclick=goHome;
 let onName=null;
 const nin=$('nameIn');nin.value=S.name;
@@ -457,6 +483,7 @@ function respawn(){P.x=P.cp.x;P.y=P.cp.y;P.z=P.cp.z;P.vx=P.vy=P.vz=0;P.g=null}
 function die(){const f=$('flash');f.style.transition='none';f.style.opacity=.45;requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0});toast('Oof! Back to your checkpoint');respawn()}
 function land(h){
  if(h.kind==='check'&&!cps.has(h)){cps.add(h);P.cp={x:h.x,y:h.y+h.h/2,z:h.z};addXP(10);toast('Checkpoint! +10 XP');burst([0x3cb34a,0xffffff],20)}
+ if(h.kind==='end'&&!winning&&NET.race){if(!NET.cd)netFinish();return}
  if(h.kind==='end'&&!winning){
   winning=true;const c=15*S.stage,x=40*S.stage;S.coins+=c;
   toast(`Stage ${S.stage} cleared! +${c} coins`);addXP(x);burst([0xffc935,0xff4f8b,0x3d8bff,0x5cbf4a],60);
@@ -535,7 +562,7 @@ function frame(now){
  if(mode==='play'){
   T+=dt;
   for(const p of plats)if(p.mv){const nx=p.mv.base+Math.sin(T*p.mv.sp+p.mv.ph)*p.mv.amp;p.dx=nx-p.x;p.x=nx;p.m.position.x=nx}
-  step(dt);
+  if(!(NET.cd>0))step(dt);
  }
  for(const c of coins){c.m.rotation.y+=dt*3}
  if(trophy)trophy.rotation.y+=dt;
@@ -563,9 +590,102 @@ function frame(now){
  cam.lookAt(ct);
  if(cam.view&&cam.view.enabled)cam.clearViewOffset();
  bt-=dt;if(bt<=0){bt=.5;const left=S.boostUntil-Date.now(),b=$('boost');if(left>0){b.hidden=false;const s=Math.ceil(left/1000);b.textContent=`2× XP ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}else b.hidden=true}
+ netFrame(dt);
  app.classList.toggle('athome',mode!=='play');
  R.render(scene,cam);
 }
+
+/* ---------- online races with friends ---------- */
+const NET={rm:null,host:false,code:'',race:0,st:1,t0:0,fin:0,cd:0,seen:0,pub:0,av:{},auto:false,firstFin:0,iv:null};
+const nmsg=t=>{$('nMsg').textContent=t};
+const rc=()=>{const a='abcdefghjkmnpqrstuvwxyz';let s='';for(let i=0;i<4;i++)s+=a[Math.random()*a.length|0];return s};
+const ppl=()=>NET.rm?NET.rm.peers().filter(q=>q.presence&&q.presence.n).sort((a,b)=>(b.presence.h?1:0)-(a.presence.h?1:0)||String(a.peer).localeCompare(b.peer)):[];
+const escB=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function colOf(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return'hsl('+(h%360)+',75%,55%)'}
+const myCol=()=>{const sh=ITEMS.find(i=>i.id===S.eq.shirt);return sh?sh.col:0xe0392b};
+async function netJoin(code,asHost){
+  if(NET.rm)return;code=String(code||'').toLowerCase().replace(/[^a-z]/g,'').slice(0,4);
+  if(code.length!==4){nmsg('Type the 4-letter room code first.');return}
+  nmsg('Connecting…');
+  let r;try{const lobby=await window.claude.use('room');if(!lobby)throw 0;r=await lobby.join('bq-'+code)}catch(e){nmsg("Couldn't connect. Check your internet and try again.");return}
+  Object.assign(NET,{rm:r,code,host:asHost,race:0,seen:0,fin:0});nmsg('');
+  r.presence({n:S.name,h:asHost?1:0,c:myCol(),hat:S.eq.hat||''});
+  r.onPeers(onNet);clearInterval(NET.iv);NET.iv=setInterval(()=>{if(NET.rm)onNet()},1000);
+  if(!asHost)setTimeout(()=>{if(NET.rm&&NET.code===code&&!ppl().some(q=>q.presence.h&&!q.sameTab))$('npMsg').textContent="Can't find that room. Check the code."},5000);
+  showPanel();
+}
+function netLeave(){if(!NET.rm)return;try{NET.rm.leave()}catch(e){}NET.rm=null;NET.race=0;NET.cd=0;clearInterval(NET.iv);
+  for(const k in NET.av){world.remove(NET.av[k].g);scene.remove(NET.av[k].g)}NET.av={};$('netPanel').hidden=true;$('netChip').hidden=true;$('cdown').hidden=true;
+  build(S.stage);P.cp={x:0,y:0,z:0};respawn();winning=false}
+function showPanel(){if(!NET.rm)return;$('netPanel').hidden=false;$('netChip').hidden=true;mode='net';$('home').hidden=true;
+  const pl=ppl();$('npCode').textContent=NET.code.toUpperCase();
+  $('npList').innerHTML=pl.map(q=>`<li style="--c:${colOf(q.peer)}">${escB(q.sameTab?q.presence.n+' (you)':q.presence.n)}${q.presence.h?' · host':''}</li>`).join('');
+  $('npStart').hidden=!NET.host;$('npStart').disabled=pl.length<2;
+  $('npMsg').textContent=NET.host?(pl.length<2?'Waiting for a friend… tell them the code!':'Press Start when everyone is here.'):'Waiting for the host to start the race…'}
+function onNet(){
+  if(!NET.rm)return;const pl=ppl(),h=pl.find(q=>q.presence.h&&!q.sameTab);
+  if(!NET.host){const R=h&&h.presence.R;if(R&&R.n!==NET.seen){NET.seen=R.n;beginRace(R)}}
+  if(mode==='net')showPanel();
+  if(NET.race)chip();
+  if(NET.host&&NET.race&&!NET.cd){
+    const racers=pl.filter(q=>q.sameTab||q.presence.r===NET.race),done=racers.filter(q=>q.sameTab?NET.fin:q.presence.f);
+    if(done.length&&!NET.firstFin)NET.firstFin=Date.now();
+    if(racers.length>=2&&(done.length===racers.length||(NET.firstFin&&Date.now()-NET.firstFin>30000))&&!NET.nextT){
+      NET.nextT=setTimeout(()=>{NET.nextT=0;if(NET.rm&&NET.host)hostRace(NET.st+1)},4000);toast('Next race in 4 seconds!')}
+  }
+}
+function hostRace(st){if(!NET.host||!NET.rm)return;const R={n:(NET.seen||0)+1,st:Math.max(1,st|0)};NET.seen=R.n;NET.rm.presence({R});beginRace(R)}
+function beginRace(R){
+  NET.race=R.n;NET.st=R.st;NET.fin=0;NET.firstFin=0;NET.cd=3.2;
+  build(R.st);P.cp={x:0,y:0,z:0};respawn();P.face=Math.PI;yaw=0;winning=false;
+  $('netPanel').hidden=true;$('home').hidden=true;$('shop').hidden=true;mode='play';$('c').focus();
+  NET.rm.presence({r:R.n,f:null});chip();
+}
+function netFinish(){
+  winning=true;NET.fin=Math.round(performance.now()-NET.t0);
+  const place=1+ppl().filter(q=>!q.sameTab&&q.presence.r===NET.race&&q.presence.f&&q.presence.f<NET.fin).length;
+  const c=10+5*NET.st+(place===1?15:0);S.coins+=c;addXP(20*NET.st);save();hud();
+  toast(['','1st place! ','2nd place! ','3rd place! '][place]||(place+'th place! '));toast('+'+c+' coins');
+  burst([0xffc935,0xff4f8b,0x3d8bff,0x5cbf4a],60);NET.rm.presence({f:NET.fin});chip();
+}
+function chip(){const el=$('netChip');if(!NET.race||mode!=='play'){el.hidden=true;return}el.hidden=false;
+  const rows=ppl().filter(q=>q.sameTab||q.presence.r===NET.race).map(q=>({n:q.sameTab?'You':q.presence.n,f:q.sameTab?NET.fin:q.presence.f,c:colOf(q.peer)}));
+  rows.sort((a,b)=>(a.f||1e12)-(b.f||1e12));
+  el.innerHTML=`<b>Race · Stage ${NET.st} · ${NET.code.toUpperCase()}</b>`+rows.map((r,i)=>`<span style="--c:${r.c}">${r.f?(i+1)+'. ':''}${escB(r.n)}${r.f?' '+(r.f/1000).toFixed(1)+'s':''}</span>`).join('')}
+function makeAv(name,col,hatId){
+  const g=new THREE.Group(),Lm=c=>new THREE.MeshLambertMaterial({color:c}),sk=Lm(0xf5cd30),sh=Lm(col),pa=Lm(0x2b4fa8);
+  const lim=(w,h,d,m,x,y)=>{const q=new THREE.Group();q.position.set(x,y,0);const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.y=-h/2;q.add(b);g.add(q);return q};
+  const legs=[lim(.5,1.1,.55,pa,-.27,1.1),lim(.5,1.1,.55,pa,.27,1.1)],arms=[lim(.48,1.1,.55,sk,-.8,2.2),lim(.48,1.1,.55,sk,.8,2.2)];
+  const t=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.1,.56),sh);t.position.y=1.65;g.add(t);
+  const hd=new THREE.Mesh(new THREE.BoxGeometry(.9,.8,.8),[sk,sk,sk,sk,faceM,sk]);hd.position.y=2.6;g.add(hd);
+  const c=document.createElement('canvas');c.width=320;c.height=64;const x=c.getContext('2d');x.font='38px "Lilita One", Impact, sans-serif';x.textAlign='center';x.lineJoin='round';x.lineWidth=8;x.strokeStyle='#2a1020';x.strokeText(name,160,46);x.fillStyle='#fff';x.fillText(name,160,46);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));sp.scale.set(3.75,.75,1);sp.position.y=3.9;g.add(sp);
+  return{g,legs,arms,w:0};
+}
+function netFrame(dt){
+  const cd=$('cdown');
+  if(NET.cd>0){NET.cd-=dt;cd.hidden=false;cd.textContent=NET.cd>.2?Math.ceil(NET.cd-.2):'GO!';if(NET.cd<=0){NET.cd=0;NET.t0=performance.now();setTimeout(()=>{if(!NET.cd)cd.hidden=true},700)}}
+  if(!NET.rm)return;const now=performance.now();
+  if(NET.race&&now-NET.pub>100){NET.pub=now;NET.rm.presence({s:[+P.x.toFixed(2),+P.y.toFixed(2),+P.z.toFixed(2),+P.face.toFixed(2),P.g?1:0]})}
+  const live={};
+  if(NET.race)for(const q of ppl()){if(q.sameTab)continue;const pr=q.presence,s=pr.s;if(!s||pr.r!==NET.race)continue;live[q.peer]=1;let a=NET.av[q.peer];
+    if(!a){a=NET.av[q.peer]=makeAv(pr.n||'Friend',pr.c||0x3d8bff,pr.hat);scene.add(a.g);a.x=s[0];a.y=s[1];a.z=s[2];a.r=s[3]}
+    const k=Math.min(1,dt*12),mv=Math.hypot(s[0]-a.x,s[2]-a.z);a.x+=(s[0]-a.x)*k;a.y+=(s[1]-a.y)*k;a.z+=(s[2]-a.z)*k;
+    let dr=s[3]-a.r;dr=Math.atan2(Math.sin(dr),Math.cos(dr));a.r+=dr*k;a.w+=mv*1.6;
+    const sw=s[4]?Math.sin(a.w)*Math.min(1,mv*4)*.9:0;a.arms[0].rotation.x=s[4]?sw:2.7;a.arms[1].rotation.x=s[4]?-sw:2.7;a.legs[0].rotation.x=s[4]?-sw:.35;a.legs[1].rotation.x=s[4]?sw:-.35;
+    a.g.position.set(a.x,a.y,a.z);a.g.rotation.y=a.r}
+  for(const k in NET.av)if(!live[k]){scene.remove(NET.av[k].g);delete NET.av[k]}
+}
+$('nMake').onclick=()=>netJoin(rc(),true);
+$('nJoin').onclick=()=>netJoin($('nCode').value,false);
+$('nCode').addEventListener('keydown',e=>{if(e.key==='Enter')netJoin($('nCode').value,false)});
+$('npStart').onclick=()=>{if(ppl().length>=2)hostRace(S.stage)};
+$('npLeave').onclick=()=>{netLeave();goHome()};
+const qj=(new URLSearchParams(location.search).get('join')||'').toLowerCase();
+if(/^bq-[a-z]{4}$/.test(qj))setTimeout(()=>netJoin(qj.slice(3),false),300);
+let PP=null,ppT=0;
+addEventListener('hubparty',e=>{PP=e.detail;if(!PP||PP.size<2)return;if(!PP.isHost||NET.auto||qj||NET.rm)return;NET.auto=true;ppT=Date.now();netJoin(rc(),true)});
+setInterval(()=>{if(!PP||!PP.isHost||!NET.auto||!NET.rm||NET.race||!NET.host)return;const n=ppl().length;if(n>=PP.size||(n>=2&&Date.now()-ppT>25000)){NET.auto=false;hostRace(S.stage)}},900);
 ct.set(P.x,P.y+2,P.z);
 requestAnimationFrame(frame);
 })();

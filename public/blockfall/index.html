@@ -94,6 +94,7 @@ header p{margin:0;color:var(--mute);max-width:56ch}
 <div id="frame">
 <canvas id="gl"></canvas>
 <canvas id="hud"></canvas>
+<div id="netTag" style="display:none;position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(5,22,26,.8);color:#9fe8c0;font:600 13px Rubik,sans-serif;padding:5px 12px;border-radius:20px;pointer-events:none;z-index:6;white-space:nowrap"></div>
 <div id="vig"></div>
 <div id="hot" aria-label="Items"></div>
 <div id="over"><div id="lobby">
@@ -104,6 +105,11 @@ header p{margin:0;color:var(--mute);max-width:56ch}
 <div class="seg" role="group" aria-label="Game mode"><button data-m="survival" aria-pressed="true">Survival</button><button data-m="creative" aria-pressed="false">Creative</button></div>
 <button class="big" id="create">Create</button>
 </div>
+<h3>Play online with friends</h3>
+<div class="newrow"><input id="nName" maxlength="14" placeholder="Your name" aria-label="Your name" style="flex:1 1 130px"><button class="big" id="nMake">Make a room</button></div>
+<div class="newrow" style="margin-top:8px"><input id="nCode" maxlength="4" placeholder="Room code" aria-label="Room code" style="flex:1 1 120px;text-transform:uppercase;letter-spacing:3px"><button class="big" id="nJoin">Join</button></div>
+<p class="note" id="nMsg" style="color:#ffd27a"></p>
+<p class="note" style="margin-top:4px">Make a room to start a new world (Survival or Creative, picked above) and tell your friend the 4-letter code. Everyone builds and mines in the same world.</p>
 <h3>Your worlds</h3>
 <div id="wlist"></div>
 <p class="note">Worlds are saved in this browser on this device. They save automatically every 30 seconds and when you go back to the lobby.</p>
@@ -176,6 +182,7 @@ header p{margin:0;color:var(--mute);max-width:56ch}
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="/room.js?v=3"></script>
 <script>
 {
 let X=128,Z=128;const Y=32,CS=16;
@@ -597,7 +604,7 @@ function markDirty(x,z){
   const add=(a,b)=>{if(a>=0&&b>=0&&a<X/CS&&b<Z/CS)dirty.add(a+','+b)};
   add(cx,cz);if(x%CS===0)add(cx-1,cz);if(x%CS===CS-1)add(cx+1,cz);if(z%CS===0)add(cx,cz-1);if(z%CS===CS-1)add(cx,cz+1);
 }
-function setBlock(x,y,z,t,m=0){world[idx(x,y,z)]=t;crack[idx(x,y,z)]=0;meta[idx(x,y,z)]=m;markDirty(x,z)}
+function setBlock(x,y,z,t,m=0){world[idx(x,y,z)]=t;crack[idx(x,y,z)]=0;meta[idx(x,y,z)]=m;markDirty(x,z);netEdit(x,y,z,t,m)}
 
 /* ---------- entities ---------- */
 function hitsBox(x,y,z,hw,h){
@@ -996,6 +1003,7 @@ function loop(now){
   }
   cloudDrift+=dt*1.2;clouds.position.set(cam.position.x,Y+16,cam.position.z);cloudTex.offset.set((cam.position.x+cloudDrift)/100,-cam.position.z/100);
   stepParts(dt);stepHand(dt,running&&!invOpen&&(keys.f||keys.b||keys.l||keys.r)&&p.ground);
+  netFrame(dt);
   renderer.render(scene,cam);
   drawHud();
   requestAnimationFrame(loop);
@@ -1244,6 +1252,7 @@ function playWorld(id){
   begin();
 }
 function toLobby(){
+  netLeave();
   if(running)saveWorld();
   if(invOpen)toggleInv(false);
   running=false;curW=null;outline.visible=false;
@@ -1285,6 +1294,113 @@ function size(){
 }
 const ro=new ResizeObserver(size);ro.observe(frame);
 size();reset();requestAnimationFrame(loop);
+
+/* ---------- online: play in the same world with friends ---------- */
+const NET={rm:null,host:false,code:'',loaded:false,v:0,seq:0,log:[],seen:{},av:{},pub:0,wAt:0,wFor:'',applying:false,dirty:0,auto:false,tT:0,lastT:null,hostGone:0,known:{},iv:null};
+const $n=id=>document.getElementById(id);
+const nmsg=t=>{$n('nMsg').textContent=t};
+const nName=()=>($n('nName').value.trim()||'Player').slice(0,14);
+try{$n('nName').value=localStorage.getItem('blockfall.name')||''}catch(e){}
+const rc=()=>{const a='abcdefghjkmnpqrstuvwxyz';let s='';for(let i=0;i<4;i++)s+=a[Math.random()*a.length|0];return s};
+const others=()=>NET.rm?NET.rm.peers().filter(q=>!q.sameTab&&q.presence&&q.presence.n):[];
+function colOf(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return new THREE.Color().setHSL((h%360)/360,.7,.55)}
+function netEdit(x,y,z,t,m){if(!NET.rm||NET.applying||!running||!NET.loaded)return;NET.log.push([++NET.seq,x,y,z,t,m|0]);if(NET.log.length>60)NET.log.shift();NET.dirty=1}
+function snap(){return{v:++NET.v,X,Z,mode:creative?'c':'s',village,house,spawn:spawnPt,w:rleEnc(world),m:rleEnc(meta)}}
+function netTag(){const el=$n('netTag');if(!NET.rm){el.style.display='none';return}
+  el.style.display='block';const n=others().length+1;
+  el.textContent=(NET.loaded?'Online room '+NET.code.toUpperCase()+' · '+n+(n===1?' player (tell a friend the code)':' players'):'Joining room '+NET.code.toUpperCase()+'…')}
+async function netJoin(code,asHost){
+  if(NET.rm)return;code=String(code||'').toLowerCase().replace(/[^a-z]/g,'').slice(0,4);
+  if(code.length!==4){nmsg('Type the 4-letter room code first.');return}
+  audioOn();if(running)toLobby();
+  try{localStorage.setItem('blockfall.name',$n('nName').value.trim())}catch(e){}
+  nmsg('Connecting…');
+  let r;try{const lobby=await window.claude.use('room');if(!lobby)throw 0;r=await lobby.join('bf-'+code)}catch(e){nmsg("Couldn't connect. Check your internet and try again.");return}
+  Object.assign(NET,{rm:r,code,host:asHost,loaded:asHost,seen:{},log:[],seq:0,wFor:'',hostGone:0,known:{},lastT:null});
+  if(asHost){
+    creative=document.querySelector('.seg [aria-pressed=true]').dataset.m==='creative';
+    reset();curW={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'Online world '+code.toUpperCase()};
+    begin();saveWorld();banner={t:'Room code: '+code.toUpperCase(),l:5};nmsg('');
+    r.presence({n:nName(),h:1,T:[tod,day]});
+  }else{
+    r.presence({n:nName(),h:0});nmsg('Joining room '+code.toUpperCase()+'… loading the world');
+    setTimeout(()=>{if(NET.rm&&!NET.loaded&&NET.code===code){nmsg("Can't find that room, or the host has gone. Check the code.");netLeave()}},15000);
+  }
+  r.onPeers(onNet);clearInterval(NET.iv);NET.iv=setInterval(()=>{if(NET.rm)onNet()},2000);netTag();
+}
+function netLeave(){
+  if(!NET.rm)return;try{NET.rm.leave()}catch(e){}
+  NET.rm=null;NET.loaded=false;clearInterval(NET.iv);
+  for(const k in NET.av){scene.remove(NET.av[k].g)}NET.av={};netTag();
+}
+function loadNet(W){
+  reset();
+  for(const z of [...zs])removeZombie(z);for(const a of arrows)scene.remove(a.m);arrows=[];
+  X=W.X;Z=W.Z;village=W.village||null;house=W.house;clearChunks();
+  world=rleDec(W.w,X*Y*Z);meta=rleDec(W.m,X*Y*Z);crack=new Uint8Array(X*Y*Z);buildAll();
+  creative=W.mode==='c';spawnPt=W.spawn;p.x=spawnPt.x;p.y=spawnPt.y;p.z=spawnPt.z;
+  spawnVillagers();curW=null;
+  NET.loaded=true;NET.seen={};NET.rm.presence({ok:W.v});
+  begin();banner={t:'You joined '+NET.code.toUpperCase()+'!',l:3};nmsg('');
+}
+function onNet(){
+  if(!NET.rm)return;
+  const ps=NET.rm.peers(),me=ps.find(q=>q.sameTab),h=ps.find(q=>!q.sameTab&&q.presence&&q.presence.h),os=others();
+  if(!NET.host){
+    if(h&&!NET.loaded&&h.presence.W&&me&&(h.presence.W.for||[]).includes(me.peer)){try{loadNet(h.presence.W)}catch(e){nmsg('Could not load the world. Try again.');netLeave();return}}
+    if(NET.loaded&&!h&&!NET.hostGone){NET.hostGone=1;pops.push({t:'The host left. You can keep playing here.',c:'#ffd27a',l:4})}
+    if(h){NET.hostGone=0;const T=h.presence.T;if(T&&NET.loaded&&String(T)!==NET.lastT){NET.lastT=String(T);tod=T[0];day=T[1]}}
+  }else{
+    for(const q of os)if(!NET.known[q.peer]){NET.known[q.peer]=1;pops.push({t:(q.presence.n||'A friend')+' joined!',c:'#9fe8c0',l:3})}
+    const need=os.filter(q=>!q.presence.ok).map(q=>q.peer).sort();
+    if(need.length&&running){const key=need.join();if(key!==NET.wFor||Date.now()-NET.wAt>7000){NET.wFor=key;NET.wAt=Date.now();NET.rm.presence({W:Object.assign(snap(),{for:need})})}}
+    else if(!need.length&&NET.wFor){NET.wFor='';NET.rm.presence({W:null})}
+  }
+  if(NET.loaded)for(const q of os){const e=q.presence.e;if(!e)continue;let s=NET.seen[q.peer]||0;
+    for(const it of e){if(it[0]<=s)continue;s=it[0];if(!inb(it[1],it[2],it[3]))continue;NET.applying=true;try{setBlock(it[1],it[2],it[3],it[4],it[5])}finally{NET.applying=false}}
+    NET.seen[q.peer]=s}
+  netTag();
+}
+function makeAv(name,col){
+  const g=new THREE.Group(),L=c=>new THREE.MeshLambertMaterial({color:c});
+  const skin=L(0xf0c090),shirt=L(col),pants=L(0x2a3d6b),hair=L(0x4a2f1a);
+  const box=(w,h,d,m,x,y,z,par=g)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);par.add(b);return b};
+  const legs=[-.13,.13].map(x=>{const pv=new THREE.Group();pv.position.set(x,.75,0);g.add(pv);box(.24,.75,.28,pants,0,-.375,0,pv);return pv});
+  const arms=[-.37,.37].map(x=>{const pv=new THREE.Group();pv.position.set(x,1.42,0);g.add(pv);box(.2,.68,.24,shirt,0,-.3,0,pv);return pv});
+  box(.52,.72,.3,shirt,0,1.11,0);box(.46,.46,.46,skin,0,1.7,0);box(.48,.14,.48,hair,0,1.95,-.01);
+  const eye=new THREE.MeshBasicMaterial({color:0x10181a});box(.08,.08,.02,eye,-.1,1.72,.235);box(.08,.08,.02,eye,.1,1.72,.235);
+  const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 32px Rubik,sans-serif';
+  const w=Math.min(250,x.measureText(name).width+28);x.fillStyle='rgba(5,22,26,.8)';x.fillRect(128-w/2,6,w,52);x.fillStyle='#'+col.getHexString();x.fillRect(128-w/2,52,w,6);
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(name,128,30);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true,fog:false}));sp.scale.set(1.6,.4,1);sp.position.y=2.35;sp.renderOrder=5;g.add(sp);
+  return{g,legs,arms,ph:0};
+}
+function netFrame(dt){
+  if(!NET.rm)return;
+  const now=performance.now();
+  if(running&&NET.loaded&&now-NET.pub>120){NET.pub=now;
+    const pt={s:[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2),+yaw.toFixed(2)]};
+    if(NET.dirty){pt.e=NET.log.slice();NET.dirty=0}
+    if(NET.host&&now-NET.tT>8000){NET.tT=now;pt.T=[+tod.toFixed(4),day]}
+    NET.rm.presence(pt)}
+  const live={};
+  if(NET.loaded)for(const q of others()){const s=q.presence.s;if(!s)continue;live[q.peer]=1;let a=NET.av[q.peer];
+    if(!a){a=NET.av[q.peer]=makeAv(q.presence.n||'Friend',colOf(q.peer));scene.add(a.g);a.x=s[0];a.y=s[1];a.z=s[2];a.r=s[3]}
+    const k=Math.min(1,dt*10),mv=Math.hypot(s[0]-a.x,s[2]-a.z);a.x+=(s[0]-a.x)*k;a.y+=(s[1]-a.y)*k;a.z+=(s[2]-a.z)*k;
+    let dr=s[3]-a.r;dr=Math.atan2(Math.sin(dr),Math.cos(dr));a.r+=dr*k;
+    a.ph=mv>.03?a.ph+dt*10:a.ph*.85;const sw=Math.sin(a.ph)*.6;a.legs[0].rotation.x=sw;a.legs[1].rotation.x=-sw;a.arms[0].rotation.x=-sw;a.arms[1].rotation.x=sw;
+    a.g.position.set(a.x,a.y,a.z);a.g.rotation.y=a.r+Math.PI}
+  for(const k in NET.av)if(!live[k]){scene.remove(NET.av[k].g);delete NET.av[k]}
+}
+$n('nMake').onclick=()=>netJoin(rc(),true);
+$n('nJoin').onclick=()=>netJoin($n('nCode').value,false);
+$n('nCode').addEventListener('keydown',e=>{if(e.key==='Enter')netJoin($n('nCode').value,false)});
+addEventListener('pointerdown',()=>{if(ac)ac.resume()});addEventListener('keydown',()=>{if(ac)ac.resume()});
+const qj=(new URLSearchParams(location.search).get('join')||'').toLowerCase();
+if(/^bf-[a-z]{4}$/.test(qj))setTimeout(()=>netJoin(qj.slice(3),false),300);
+let PP=null,ppT=0;
+addEventListener('hubparty',e=>{PP=e.detail;if(!PP||PP.size<2)return;if(!$n('nName').value&&PP.name)$n('nName').value=PP.name;
+  if(!PP.isHost||NET.auto||qj||NET.rm)return;NET.auto=true;netJoin(rc(),true)});
 }
 </script>
 <script src="/home.js" data-pos="tl" data-push="header"></script>

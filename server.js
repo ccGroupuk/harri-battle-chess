@@ -91,10 +91,10 @@ function broadcast(name) {
 }
 
 // just one player changed: send only theirs
-function broadcastOne(name, id) {
+function broadcastOne(name, id, patch) {
   const room = rooms.get(name), c = room && room.get(id);
   if (!c) return;
-  const msg = JSON.stringify({ t: 'peer', peer: id, presence: c.presence });
+  const msg = JSON.stringify({ t: 'peer', peer: id, patch });
   for (const o of room.values()) if (o.ws.readyState === 1) o.ws.send(msg);
 }
 
@@ -260,7 +260,7 @@ setInterval(() => {
   }
 }, 30000);
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 256 * 1024 });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2 * 1024 * 1024 });
 
 wss.on('connection', ws => {
   let roomName = null, id = null;
@@ -342,7 +342,7 @@ wss.on('connection', ws => {
       const c = rooms.get(roomName)?.get(id);
       if (!c || c.ws !== ws) return;
       for (const [k, v] of Object.entries(m.patch)) { if (v === null) delete c.presence[k]; else c.presence[k] = v; }
-      broadcastOne(roomName, id);
+      broadcastOne(roomName, id, m.patch);
     } else if (m.t === 'leave') {
       if (roomName) drop(roomName, id, ws);
       roomName = null;
