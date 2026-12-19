@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zoomies at home</title>
+<script src="/room.js?v=2"></script>
 <meta name="claude:search" content="A top-down arcade game where you play a dog running around a house. Grab bones, steal socks and carry them back to your dog bed, and bark at the robot vacuum chasing you before time runs out. Colourful floor-plan rooms, keyboard and touch controls, score and best score.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
@@ -43,6 +44,16 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .pad{display:flex;justify-content:center;gap:14px;margin-top:14px;flex-wrap:wrap}
 .pad button.alt{background:var(--coral);color:#fff;box-shadow:0 4px 0 #b8402f}
 .tip{margin:14px 0 0;color:var(--soft);font-size:14px;text-align:center}
+.over .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button.alt2{background:#7fd3ff;box-shadow:0 4px 0 #3d8bbd}button.ghost{background:transparent;color:#fff;box-shadow:none;text-decoration:underline}
+#lob{display:flex;flex-direction:column;gap:10px;align-items:center}#lob[hidden],#lobOut[hidden],#lobIn[hidden]{display:none}
+#lobOut,#lobIn{display:flex;flex-direction:column;gap:10px;align-items:center}
+#lob input{height:48px;border-radius:14px;border:3px solid #1b2a4a;padding:0 14px;font:700 18px Fredoka,sans-serif;width:min(260px,70vw);text-align:center}
+#codeIn{width:120px!important;text-transform:uppercase;letter-spacing:4px}
+.code{font-size:18px}.code b{font:700 30px Fredoka;letter-spacing:5px;color:var(--sun);margin-left:6px}
+#plist{list-style:none;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#plist li{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-weight:700}
+#others{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 <div class="wrap">
   <div class="top">
@@ -52,6 +63,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       <div class="pill">⏱ <b id="time">90</b>s</div>
       <div class="pill" id="hearts">❤❤❤</div>
       <div class="pill">Zoom <div class="bar"><i id="stam"></i></div></div>
+      <div id="others"></div>
     </div>
   </div>
   <div class="cab">
@@ -60,7 +72,21 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       <h2 id="ot">Who's a good dog?</h2>
       <p id="op">You are! Run around the house, gobble bones, steal socks and carry them to your bed. Watch out for the robot vacuum. Bark to scare it off!</p>
       <p class="keys" id="ok">Move: arrow keys / WASD or drag on the board · Zoom: Shift · Bark: Space</p>
-      <button id="go">Let's play!</button>
+      <div class="row" id="startRow"><button id="go">Let's play!</button><button id="bOnline" class="alt2">Play online with a friend</button></div>
+      <div id="lob" hidden>
+        <div id="lobOut">
+          <input id="nm" maxlength="14" placeholder="Your name" aria-label="Your name">
+          <div class="row"><button id="bMake">Make a room</button></div>
+          <div class="row"><input id="codeIn" maxlength="4" placeholder="CODE" aria-label="Room code"><button id="bJoin" class="alt2">Join</button></div>
+          <button id="bBack" class="ghost">Back</button>
+        </div>
+        <div id="lobIn" hidden>
+          <p class="code">Room code <b id="codeShow"></b></p>
+          <ul id="plist"></ul>
+          <div class="row"><button id="bStart">Start!</button><button id="bLeave" class="ghost">Leave</button></div>
+        </div>
+        <p class="keys" id="lmsg"></p>
+      </div>
     </div>
   </div>
   <div class="pad">
@@ -104,7 +130,7 @@ function tone(f1,f2,d,type='square',v=.08){if(!ac)return;const o=ac.createOscill
  o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d)}
 const pop=(x,y,t,c)=>S.pops.push({x,y,t,c,l:1});
 
-function doBark(){if(!running||S.bark>0)return;S.bark=2.5;S.rings.push({x:S.dog.x,y:S.dog.y,r:10});tone(420,180,.18,'sawtooth',.1);
+function doBark(){if(NET.on){netBark();return}if(!running||S.bark>0)return;S.bark=2.5;S.rings.push({x:S.dog.x,y:S.dog.y,r:10});tone(420,180,.18,'sawtooth',.1);
  pop(S.dog.x,S.dog.y-26,'WOOF!','#fff');
  for(const b of S.bots){const d=Math.hypot(b.x-S.dog.x,b.y-S.dog.y);if(d<180){b.stun=2.5;const k=40/Math.max(d,1);move(b,(b.x-S.dog.x)*k,(b.y-S.dog.y)*k,18)}}}
 
@@ -154,7 +180,7 @@ function bone(x,y){g.save();g.translate(x,y);g.rotate(.5);g.fillStyle='#fff6df';
  g.beginPath();g.rect(-8,-3,16,6);[[-9,-3],[-9,3],[9,-3],[9,3]].forEach(([a,b])=>g.arc(a,b,4,0,7));g.fill();g.stroke();g.restore()}
 function sock(x,y,s=1){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle='#ff6b5b';rr(-5,-12,10,18,3);g.fill();rr(-5,2,14,8,4);g.fill();
  g.fillStyle='#fff';g.fillRect(-5,-12,10,3);g.fillRect(-5,-5,10,2);g.restore()}
-function drawDog(t){const d=S.dog;if(d.inv>0&&Math.floor(t*12)%2)return;g.save();g.translate(d.x,d.y);g.rotate(d.a);
+function drawDog(t,d=S.dog,col='#3f7be0',label=''){if(d.inv>0&&Math.floor(t*12)%2)return;g.save();g.translate(d.x,d.y);g.rotate(d.a);
  g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.ellipse(2,4,22,13,0,0,7);g.fill();
  const s=Math.sin(d.step)*5;g.fillStyle='#b8792e';[[10,-9,s],[10,9,-s],[-10,-9,-s],[-10,9,s]].forEach(([a,b,o])=>{g.beginPath();g.ellipse(a+o,b,5,3.5,0,0,7);g.fill()});
  g.save();g.translate(-17,0);g.rotate(Math.sin(t*18)*.6);g.fillStyle='#d9973f';g.beginPath();g.ellipse(-7,0,9,3.5,0,0,7);g.fill();g.restore();
@@ -163,8 +189,9 @@ function drawDog(t){const d=S.dog;if(d.inv>0&&Math.floor(t*12)%2)return;g.save()
  g.beginPath();g.ellipse(15,-9,6,4,-.5,0,7);g.fill();g.beginPath();g.ellipse(15,9,6,4,.5,0,7);g.fill();
  g.fillStyle='#f6d49a';g.beginPath();g.ellipse(26,0,6,5,0,0,7);g.fill();g.fillStyle='#2a1a10';g.beginPath();g.arc(31,0,2.6,0,7);g.fill();
  g.beginPath();g.arc(21,-4.5,1.8,0,7);g.arc(21,4.5,1.8,0,7);g.fill();
- g.fillStyle='#3f7be0';g.fillRect(8,-10,4,20);
- if(d.carry){g.translate(36,0);g.rotate(Math.PI/2);sock(0,0,.9)}g.restore()}
+ g.fillStyle=col;g.fillRect(8,-10,4,20);
+ if(d.carry){g.translate(36,0);g.rotate(Math.PI/2);sock(0,0,.9)}g.restore();
+ if(label){g.font='700 13px Fredoka,sans-serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.45)';g.fillText(label,d.x+1,d.y-25);g.fillStyle='#fff';g.fillText(label,d.x,d.y-26);g.textAlign='start'}}
 function drawBot(b,t){g.save();g.translate(b.x,b.y);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.arc(2,4,20,0,7);g.fill();g.rotate(b.spin);
  g.fillStyle='#2c3140';g.beginPath();g.arc(0,0,19,0,7);g.fill();g.strokeStyle='#8f97ab';g.lineWidth=3;g.beginPath();g.arc(0,0,14,0,7);g.stroke();
  g.fillStyle=b.stun>0?'#ffd23f':(Math.floor(t*4)%2?'#ff6b5b':'#7a2a22');g.beginPath();g.arc(9,0,3.5,0,7);g.fill();g.restore();
@@ -180,7 +207,7 @@ function draw(t){g.clearRect(0,0,W,H);drawHouse();if(!S)return;
  g.globalAlpha=1;g.textAlign='start';
  if(S.bark>0){g.fillStyle='rgba(0,0,0,.35)';rr(S.dog.x-16,S.dog.y+22,32,5,3);g.fill();g.fillStyle='#fff';rr(S.dog.x-16,S.dog.y+22,32*(1-S.bark/2.5),5,3);g.fill()}}
 
-function frame(ts){const t=ts/1000,dt=Math.min(.05,t-(last||t));last=t;if(running)update(dt);draw(t);requestAnimationFrame(frame)}
+function frame(ts){const t=ts/1000,dt=Math.min(.05,t-(last||t));last=t;if(NET.on){netFrame(dt,t)}else{if(running)update(dt);draw(t)}requestAnimationFrame(frame)}
 function start(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
  reset();running=true;$('over').hidden=true;cv.focus()}
 function end(msg){running=false;const nb=S.score>best;if(nb){best=S.score;try{localStorage.setItem('zoomies-best',best)}catch(e){}}
@@ -200,6 +227,131 @@ $('go').addEventListener('click',start);
 $('bBark').addEventListener('click',doBark);
 const zb=$('bZoom');zb.addEventListener('pointerdown',e=>{zoomBtn=true;e.preventDefault()});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>zb.addEventListener(ev,()=>zoomBtn=false));
+
+// ================= online: two (or more) dogs in the same house =================
+// The host's game runs the house (bones, sock, vacuums, timer) and shares it 10 times a second.
+// Every player moves their own dog on their own screen and shares where it is.
+const NET={on:false,host:false,rm:null,code:null,me:null,peers:[],W:null,pub:0,bk:0,seenEv:new Set(),rv:{},auto:null};
+const DOGCOL=['#3f7be0','#e8455a','#2fb36a','#b26bff'];
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+$('nm').value=store('zoomies-name')||store('hubChatName')||'';
+const myName=()=>($('nm').value||'').trim().slice(0,14)||'Dog';
+const lmsg=t=>$('lmsg').textContent=t||'';
+function showLobby(on){$('startRow').hidden=on;$('lob').hidden=!on;$('ot').textContent=on?'Play online':"Who's a good dog?";$('op').hidden=on;$('ok').hidden=on}
+function lobbyView(){const inR=!!NET.rm;$('lobOut').hidden=inR;$('lobIn').hidden=!inR;if(!inR)return;
+ $('codeShow').textContent=NET.code.toUpperCase();const pl=players();
+ $('plist').replaceChildren(...pl.map((p,i)=>{const li=document.createElement('li');li.textContent=(p.presence.n||'Dog')+(p.sameTab?' (you)':'')+(p.presence.h?' ★':'');li.style.color=DOGCOL[i%4];return li}));
+ $('bStart').hidden=!NET.host;$('bStart').disabled=pl.length<2;
+ lmsg(NET.host?(pl.length<2?'Waiting for a friend to join… Tell them the code!':'Press Start when everyone is here.'):'Waiting for the host to start…')}
+const players=()=>NET.rm?NET.rm.peers().filter(p=>p.presence&&p.presence.n).sort((a,b)=>(b.presence.h?1:0)-(a.presence.h?1:0)||String(a.peer).localeCompare(b.peer)):[];
+const colOf=id=>{const i=players().findIndex(p=>p.peer===id);return DOGCOL[(i<0?0:i)%4]};
+const nameOf=id=>{const p=players().find(p=>p.peer===id);return p?(p.presence.n||'Dog'):'Dog'};
+async function enterRoom(code,asHost){
+ if(NET.rm)return;store('zoomies-name',myName());lmsg('Connecting…');
+ try{const lobby=await window.claude.use('room');if(!lobby)throw 0;NET.rm=await lobby.join('zm-'+code.toLowerCase())}catch(e){lmsg("Couldn't connect. Check your internet and try again.");return}
+ NET.code=code.toLowerCase();NET.host=asHost;NET.me=(NET.rm.peers().find(p=>p.sameTab)||{}).peer;
+ NET.rm.onPeers(onPeers);NET.rm.presence({n:myName(),h:asHost?1:0,d:null,w:null});
+ if(!asHost)setTimeout(()=>{if(NET.rm&&!players().some(p=>p.presence.h))lmsg("Can't find that room. Check the code.")},4000);
+ lobbyView()}
+function leaveRoom(){if(NET.rm)NET.rm.leave();NET.rm=null;NET.on=false;NET.W=null;NET.host=false;running=false;lobbyView()}
+function onPeers(){
+ if(!NET.me&&NET.rm)NET.me=(NET.rm.peers().find(p=>p.sameTab)||{}).peer;
+ const h=players().find(p=>p.presence.h);
+ if(!NET.host){
+  if(NET.on&&!h){NET.on=false;running=false;showOver('The host left the game.','',true);return}
+  const w=h&&h.presence.w;
+  if(w&&(!NET.W||w.seq!==NET.W.seq)){const was=NET.W;NET.W=w;if(w.state==='play'&&!NET.on)startNet();if(w.state==='over'&&(!was||was.state!=='over'))netOver()}
+ }
+ if(!NET.on)lobbyView()}
+// ---------- host: run the house ----------
+function newWorld(){if(!S)reset();const W={seq:0,state:'play',time:90,two:false,treats:[],sock:null,sockWait:0,bots:[],pl:{},ev:[],evn:0,over:''};
+ NET.W=W;S.dog.x=560;S.dog.y=420;
+ for(let i=0;i<5;i++)W.treats.push(freeSpot(10));W.sock=freeSpot(10);const b=newBot();b.x=150;b.y=480;W.bots.push(b);return W}
+function wEv(x,y,t,c,ring){const W=NET.W;W.ev.push({i:++W.evn,x:Math.round(x),y:Math.round(y),t,c,r:ring?1:0});if(W.ev.length>10)W.ev.shift()}
+function dogsNow(){const out=[{id:NET.me,x:S.dog.x,y:S.dog.y,bk:NET.bk}];for(const p of players())if(p.peer!==NET.me&&p.presence.d)out.push({id:p.peer,x:p.presence.d.x,y:p.presence.d.y,bk:p.presence.d.bk||0});return out}
+function hostTick(dt){const W=NET.W;if(W.state!=='play')return;
+ const dogs=dogsNow();
+ for(const d of dogs){if(!W.pl[d.id])W.pl[d.id]={score:0,hearts:3,carry:false,inv:0,bk:d.bk,out:false}}
+ W.time-=dt;if(W.time<=0){W.time=0;return hostOver('Time for a nap!')}
+ if(!W.two&&W.time<50){W.two=true;W.bots.push(newBot());wEv(480,60,'Another vacuum!','#ff6b5b')}
+ for(const d of dogs){const P=W.pl[d.id];if(P.out)continue;P.inv=Math.max(0,P.inv-dt);
+  if(d.bk>P.bk){P.bk=d.bk;wEv(d.x,d.y-26,'WOOF!','#fff',true);for(const b of W.bots){const q=Math.hypot(b.x-d.x,b.y-d.y);if(q<180){b.stun=2.5;const k=40/Math.max(q,1);move(b,(b.x-d.x)*k,(b.y-d.y)*k,18)}}}
+  W.treats.forEach((t,i)=>{if(Math.hypot(t.x-d.x,t.y-d.y)<24){P.score+=10;wEv(t.x,t.y,'+10','#ffd23f');W.treats[i]=freeSpot(10)}});
+  if(W.sock&&!P.carry&&Math.hypot(W.sock.x-d.x,W.sock.y-d.y)<24){P.carry=true;W.sock=null;wEv(d.x,d.y-24,'Sock!','#fff')}
+  if(P.carry&&Math.hypot(bed.x-d.x,bed.y-d.y)<44){P.carry=false;P.score+=30;W.sockWait=1.5;wEv(bed.x,bed.y-30,'+30 sock stash!','#ffd23f')}}
+ if(!W.sock&&!Object.values(W.pl).some(P=>P.carry)&&W.sockWait>0){W.sockWait-=dt;if(W.sockWait<=0)W.sock=freeSpot(10)}
+ if(!W.sock&&!Object.values(W.pl).some(P=>P.carry)&&W.sockWait<=0)W.sockWait=1.5;
+ const bs=70+(90-W.time)*0.9,live=dogs.filter(d=>!W.pl[d.id].out);
+ for(const b of W.bots){if(b.stun>0){b.stun-=dt;b.spin+=dt*12;continue}
+  let tgt=null,best=1e9;for(const d of live){const q=Math.hypot(d.x-b.x,d.y-b.y);if(q<best){best=q;tgt=d}}
+  b.t-=dt;let ax,ay;if(b.mode==='chase'&&tgt){ax=tgt.x-b.x;ay=tgt.y-b.y}else{ax=Math.cos(b.a);ay=Math.sin(b.a)}
+  const l=Math.hypot(ax,ay)||1;const blocked=move(b,ax/l*bs*dt,ay/l*bs*dt,18);b.spin+=dt*2;
+  if(blocked&&(b.mode==='chase'||b.t<=0)){b.mode='wander';b.a=Math.random()*Math.PI*2;b.t=0.8+Math.random()}
+  if(b.mode==='wander'&&b.t<=0)b.mode='chase';
+  for(const d of live){const P=W.pl[d.id];if(P.inv<=0&&Math.hypot(b.x-d.x,b.y-d.y)<30){P.hearts--;P.inv=1.6;wEv(d.x,d.y-28,'Ouch!','#ff6b5b');
+   if(P.carry){P.carry=false;W.sock=freeSpot(10)}if(P.hearts<=0){P.out=true;wEv(d.x,d.y-44,nameOf(d.id)+' got vacuumed!','#ff6b5b')}}}}
+ if(live.length&&live.every(d=>W.pl[d.id].out))return hostOver('Everyone got vacuumed up!');
+ if(!live.length&&dogs.length&&Object.values(W.pl).every(P=>P.out))return hostOver('Everyone got vacuumed up!')}
+function hostOver(msg){const W=NET.W;W.state='over';W.over=msg;W.seq++;publish(true);netOver()}
+function publish(force){const now=performance.now();if(!force&&now-NET.pub<(NET.host?95:66))return;NET.pub=now;
+ const d={x:Math.round(S.dog.x),y:Math.round(S.dog.y),a:+S.dog.a.toFixed(2),st:+S.dog.step.toFixed(1),bk:NET.bk};
+ if(NET.host){const W=NET.W;W.seq++;const w={seq:W.seq,state:W.state,time:+W.time.toFixed(1),treats:W.treats.map(t=>({x:Math.round(t.x),y:Math.round(t.y)})),sock:W.sock&&{x:Math.round(W.sock.x),y:Math.round(W.sock.y)},
+  bots:W.bots.map(b=>({x:Math.round(b.x),y:Math.round(b.y),s:+b.spin.toFixed(1),u:b.stun>0?1:0})),pl:W.pl,ev:W.ev,over:W.over};NET.rm.presence({d,w}).catch(()=>{})}
+ else NET.rm.presence({d}).catch(()=>{})}
+// ---------- everyone ----------
+function startNet(){if(!S)reset();NET.on=true;running=true;S.dog.x=560;S.dog.y=420;S.dog.inv=0;S.dog.carry=false;NET.seenEv=new Set((NET.W.ev||[]).map(e=>e.i));NET.rv={};$('over').hidden=true;cv.focus();
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function netBark(){if(!running||S.bark>0)return;const P=NET.W&&NET.W.pl[NET.me];if(P&&P.out)return;S.bark=2.5;NET.bk++;S.rings.push({x:S.dog.x,y:S.dog.y,r:10});tone(420,180,.18,'sawtooth',.1);publish(true)}
+function netFrame(dt,t){if(!S)reset();const W=NET.W;if(!W){draw(t);return}
+ const P=W.pl[NET.me]||{score:0,hearts:3,carry:false,inv:0,out:false},d=S.dog;
+ if(running&&W.state==='play'&&!P.out){
+  let vx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),vy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+  if(ptr){const dx=ptr.x-d.x,dy=ptr.y-d.y;if(Math.hypot(dx,dy)>12){vx=dx;vy=dy}}
+  const m=Math.hypot(vx,vy),zoom=(keys.Shift||zoomBtn)&&d.st>0.02&&m>0;d.st=Math.min(1,Math.max(0,d.st+(zoom?-0.5:0.22)*dt));
+  if(m>0){const sp=(zoom?300:175)*dt;move(d,vx/m*sp,vy/m*sp,12);const ta=Math.atan2(vy,vx);let da=ta-d.a;da=Math.atan2(Math.sin(da),Math.cos(da));d.a+=da*Math.min(1,dt*14);d.step+=dt*(zoom?22:14)}}
+ S.bark=Math.max(0,S.bark-dt);
+ if(NET.host&&running)hostTick(dt);
+ if(running&&NET.rm)publish(false);
+ const w=NET.W;
+ for(const e of (w.ev||[]))if(!NET.seenEv.has(e.i)){NET.seenEv.add(e.i);pop(e.x,e.y,e.t,e.c);if(e.r&&Math.hypot(e.x-d.x,e.y+26-d.y)>4)S.rings.push({x:e.x,y:e.y+26,r:10});
+  if(e.t==='+10')tone(660,990,.1,'triangle');else if(e.t==='Sock!')tone(500,800,.12,'triangle');else if(e.t[0]==='+')tone(520,1200,.25,'triangle',.1);else if(e.t==='Ouch!')tone(300,90,.3,'square',.1)}
+ S.rings.forEach(r=>r.r+=dt*360);S.rings=S.rings.filter(r=>r.r<190);
+ S.pops.forEach(p=>{p.l-=dt*0.9;p.y-=dt*30});S.pops=S.pops.filter(p=>p.l>0);
+ // smooth other dogs and the vacuums between updates
+ const k=Math.min(1,dt*12),rv=NET.rv;
+ (w.bots||[]).forEach((b,i)=>{const r=rv['b'+i]||(rv['b'+i]={x:b.x,y:b.y});r.x+=(b.x-r.x)*k;r.y+=(b.y-r.y)*k});
+ for(const p of players())if(p.peer!==NET.me&&p.presence.d){const q=p.presence.d,r=rv[p.peer]||(rv[p.peer]={x:q.x,y:q.y,step:0});r.x+=(q.x-r.x)*k;r.y+=(q.y-r.y)*k;r.a=q.a;r.step=q.st}
+ // draw
+ g.clearRect(0,0,W,H);drawHouse();
+ (w.treats||[]).forEach(o=>bone(o.x,o.y+Math.sin(t*4+o.x)*2));if(w.sock)sock(w.sock.x,w.sock.y+Math.sin(t*5)*2);
+ if(Object.values(w.pl||{}).some(q=>q.carry)){g.strokeStyle='rgba(255,210,63,'+(.5+Math.sin(t*6)*.4)+')';g.lineWidth=4;g.beginPath();g.arc(bed.x,bed.y,50,0,7);g.stroke()}
+ (w.bots||[]).forEach((b,i)=>{const r=rv['b'+i];drawBot({x:r.x,y:r.y,spin:b.s,stun:b.u},t)});
+ for(const p of players()){if(p.peer===NET.me||!p.presence.d)continue;const r=rv[p.peer],q=(w.pl||{})[p.peer]||{};if(q.out)continue;drawDog(t,{x:r.x,y:r.y,a:r.a||0,step:r.step||0,carry:q.carry,inv:q.inv||0},colOf(p.peer),p.presence.n||'Dog')}
+ if(!P.out)drawDog(t,{x:d.x,y:d.y,a:d.a,step:d.step,carry:P.carry,inv:P.inv},colOf(NET.me),'You');
+ S.rings.forEach(r=>{g.strokeStyle='rgba(255,255,255,'+(1-r.r/190)+')';g.lineWidth=4;g.beginPath();g.arc(r.x,r.y,r.r,0,7);g.stroke()});
+ g.textAlign='center';g.font='700 20px Fredoka,sans-serif';S.pops.forEach(p=>{g.globalAlpha=Math.max(0,p.l);g.fillStyle='rgba(0,0,0,.4)';g.fillText(p.t,p.x+2,p.y+2);g.fillStyle=p.c;g.fillText(p.t,p.x,p.y)});g.globalAlpha=1;g.textAlign='start';
+ if(P.out){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,250,W,100);g.fillStyle='#fff';g.font='700 30px Fredoka';g.textAlign='center';g.fillText('You got vacuumed! Cheer on your friends.',W/2,310);g.textAlign='start'}
+ if(S.bark>0){g.fillStyle='rgba(0,0,0,.35)';rr(d.x-16,d.y+22,32,5,3);g.fill();g.fillStyle='#fff';rr(d.x-16,d.y+22,32*(1-S.bark/2.5),5,3);g.fill()}
+ $('score').textContent=P.score;$('time').textContent=Math.ceil(w.time||0);$('hearts').textContent='❤'.repeat(Math.max(0,P.hearts))+'♡'.repeat(3-Math.max(0,P.hearts));$('stam').style.width=(d.st*100)+'%';
+ $('others').replaceChildren(...players().filter(p=>p.peer!==NET.me).map(p=>{const e=document.createElement('div');e.className='pill';e.style.boxShadow='inset 0 0 0 3px '+colOf(p.peer);e.textContent=(p.presence.n||'Dog')+' '+(((w.pl||{})[p.peer]||{}).score||0);return e}))}
+function showOver(title,text,home){$('over').hidden=false;$('ot').textContent=title;$('op').hidden=false;$('op').textContent=text;$('ok').hidden=true;$('lob').hidden=!!home;$('startRow').hidden=!home;if(home)leaveRoom()}
+function netOver(){running=false;NET.on=false;const W=NET.W,rank=players().map(p=>({n:p.sameTab?'You':(p.presence.n||'Dog'),s:((W.pl||{})[p.peer]||{}).score||0})).sort((a,b)=>b.s-a.s);
+ $('over').hidden=false;$('ot').textContent=rank.length&&rank[0].n==='You'?'You win! Good dog!':(rank[0]?rank[0].n+' wins!':W.over);
+ $('op').hidden=false;$('op').textContent=W.over+' '+rank.map(r=>r.n+': '+r.s).join(' · ');$('ok').hidden=true;$('startRow').hidden=true;$('lob').hidden=false;lobbyView();
+ $('bStart').textContent='Play again'}
+function hostStart(){if(!NET.host||!NET.rm||players().length<2)return;NET.bk=0;newWorld();NET.W.seq++;NET.on=true;publish(true);startNet()}
+$('bOnline').addEventListener('click',()=>{showLobby(true);lobbyView();lmsg('')});
+$('bBack').addEventListener('click',()=>showLobby(false));
+$('bMake').addEventListener('click',()=>{const A='abcdefghjkmnpqrstuvwxyz';let c='';for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];enterRoom(c,true)});
+$('bJoin').addEventListener('click',()=>{const c=$('codeIn').value.toLowerCase().replace(/[^a-z]/g,'');if(c.length!==4){lmsg('Codes are 4 letters.');return}enterRoom(c,false)});
+$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('bJoin').click()});
+$('bStart').addEventListener('click',hostStart);
+$('bLeave').addEventListener('click',()=>{leaveRoom();lmsg('')});
+// arriving from a friend's link or a party
+{const qj=(new URLSearchParams(location.search).get('join')||'').toLowerCase();let PP=null,auto=false,t0=0;
+ if(/^zm-[a-z]{4}$/.test(qj)){history.replaceState(null,'',location.pathname);showLobby(true);setTimeout(()=>enterRoom(qj.slice(3),false),300)}
+ addEventListener('hubparty',e=>{PP=e.detail;if(!PP||PP.size<2)return;if(!$('nm').value&&PP.name)$('nm').value=PP.name;if(!PP.isHost||auto||qj||NET.rm)return;auto=true;t0=Date.now();showLobby(true);$('bMake').click()});
+ setInterval(()=>{if(!PP||!PP.isHost||!auto||!NET.rm||NET.on||!NET.host)return;const n=players().length;if(n>=PP.size||(n>=2&&Date.now()-t0>25000)){auto=false;hostStart()}},900)}
 requestAnimationFrame(frame);
 }
 </script>
