@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sky glider</title>
 <script src="/room.js?v=3"></script>
-<meta name="claude:search" content="A 3D arcade flying game played in the browser. You start in a hangar on a floating island where you spend coins on upgrades like handling, armour, a ring magnet and a bubble shield, and customise your plane's model, paint and trail. Then you fly through golden rings and dodge floating rocks in a sunset sky as the speed climbs. Low-poly endless flyer with a shop and progression.">
+<meta name="claude:search" content="A 3D arcade flying game played in the browser. You start in a hangar on a floating island where you spend coins on upgrades like handling, armour, a ring magnet and a bubble shield, and customise your plane's model, paint and trail. Then you bank and turn freely through golden rings and dodge floating rocks in a sunset sky as the speed climbs. Low-poly endless flyer with a shop and progression.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -106,6 +106,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
  <div id="list"></div>
  <button id="fly" class="big">Take off</button>
  <button id="bOnline" class="big alt">Race online with friends</button>
+ <p class="note">Left / right to turn, up / down to climb or dive, or drag to steer.</p>
  <p class="note">Best <b id="best">0</b> · progress is saved in this browser</p>
 </div>
 
@@ -179,7 +180,7 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
  uniforms:{top:{value:new THREE.Color('#3b1b4a')},mid:{value:new THREE.Color('#ff6f7d')},bot:{value:new THREE.Color('#ffc477')}},
  vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'uniform vec3 top,mid,bot;varying float h;void main(){vec3 c=h>0.05?mix(mid,top,smoothstep(0.05,0.6,h)):mix(bot,mid,smoothstep(-0.2,0.05,h));gl_FragColor=vec4(c,1.);}'});
-scene.add(new THREE.Mesh(new THREE.SphereGeometry(400,32,16),skyMat));
+const sky=new THREE.Mesh(new THREE.SphereGeometry(400,32,16),skyMat);scene.add(sky);
 const sun=new THREE.Mesh(new THREE.CircleGeometry(30,48),new THREE.MeshBasicMaterial({color:'#ffd27a',fog:false}));
 sun.position.set(0,18,-360);scene.add(sun);
 
@@ -189,10 +190,10 @@ scene.add(new THREE.HemisphereLight('#ffd9c0','#4a2a5a',0.9));
 const dl=new THREE.DirectionalLight('#ffe2b0',0.9);
 dl.position.set(-10,20,-10);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);
 Object.assign(dl.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:120});
-scene.add(dl);
+scene.add(dl);scene.add(dl.target);
 
 const seaGeo=new THREE.PlaneGeometry(400,400,60,60);seaGeo.rotateX(-Math.PI/2);
-const sea=new THREE.Mesh(seaGeo,new THREE.MeshLambertMaterial({color:'#ffb3a6',flatShading:true}));
+const sea=new THREE.Mesh(seaGeo,new THREE.MeshLambertMaterial({color:'#d98a9a',flatShading:true}));
 sea.position.y=-8;sea.receiveShadow=true;scene.add(sea);
 const seaBase=seaGeo.attributes.position.array.slice();
 
@@ -284,15 +285,22 @@ function makeRock(){
 }
 function makeRing(){const m=new THREE.Mesh(ringGeo,ringMat);m.castShadow=true;m.userData={type:'ring',hit:false};return m}
 const B={x:9,yMin:-3,yMax:7};
-function spawn(z){
- if(rnd()<.5){const r=makeRing();r.position.set((rnd()*2-1)*(B.x-2),B.yMin+2+rnd()*(B.yMax-B.yMin-3),z);scene.add(r);objs.push(r)}
- const n=1+Math.floor(rnd()*Math.min(4,1+dist/400));
- for(let i=0;i<n;i++){const k=makeRock();k.position.set((rnd()*2-1)*B.x,B.yMin+rnd()*(B.yMax-B.yMin),z-4-rnd()*8);scene.add(k);objs.push(k)}
+// heading: the plane flies along fwd; rgt points to its right
+let yaw=0,yawRate=0,steer=0,spawnAcc=0;
+const fwd=new THREE.Vector3(0,0,-1),rgt=new THREE.Vector3(1,0,0);
+function dirs(){fwd.set(-Math.sin(yaw),0,-Math.cos(yaw));rgt.set(Math.cos(yaw),0,-Math.sin(yaw))}
+function spawn(d){
+ dirs();
+ const base=glider.position.clone().addScaledVector(fwd,d);
+ const at=(lat,y)=>base.clone().addScaledVector(rgt,lat).setY(y);
+ if(rnd()<.5){const r=makeRing();r.position.copy(at((rnd()*2-1)*14,B.yMin+2+rnd()*(B.yMax-B.yMin-3)));r.rotation.y=yaw;scene.add(r);objs.push(r)}
+ const n=2+Math.floor(rnd()*Math.min(5,1+dist/400));
+ for(let i=0;i<n;i++){const k=makeRock();k.position.copy(at((rnd()*2-1)*30,B.yMin+rnd()*(B.yMax-B.yMin))).addScaledVector(fwd,-rnd()*10);scene.add(k);objs.push(k)}
 }
 function clearObjs(){objs.forEach(o=>scene.remove(o));objs.length=0}
 
 // ---------- game state ----------
-let state='hangar',speed=14,score=0,lives=3,maxLives=3,dist=0,nextSpawn=0,inv=0,rings=0,shieldOn=false,shieldT=0;
+let state='hangar',speed=14,score=0,lives=3,maxLives=3,dist=0,inv=0,rings=0,shieldOn=false,shieldT=0;
 const target=new THREE.Vector2(0,2),vel=new THREE.Vector2();
 const shieldTime=()=>30-5*save.up.shield;
 const runCoins=()=>rings*2+Math.floor(dist/100);
@@ -308,8 +316,10 @@ function start(){
  island.visible=false;clearObjs();
  speed=22;score=0;rings=0;dist=0;inv=0;maxLives=3+save.up.armor;lives=maxLives;
  shieldOn=save.up.shield>0;shieldT=0;
+ yaw=0;yawRate=0;steer=0;spawnAcc=0;dirs();
  glider.position.set(0,2,0);glider.rotation.set(0,0,0);target.set(0,2);vel.set(0,0);resetTrail();
- for(let z=-30;z>-170;z-=14)spawn(z);nextSpawn=-170+14;
+ camera.position.set(0,5,10);
+ for(let d=30;d<=150;d+=14)spawn(d);
  state='play';updHud();frame();
 }
 function toHangar(){
@@ -384,9 +394,9 @@ const keys={};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(state==='play'&&e.key.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
 let drag=null;
-renderer.domElement.addEventListener('pointerdown',e=>{if(state==='play')drag={x:e.clientX,y:e.clientY,gx:target.x,gy:target.y}});
-addEventListener('pointermove',e=>{if(!drag)return;target.x=drag.gx+(e.clientX-drag.x)/W()*B.x*3;target.y=drag.gy-(e.clientY-drag.y)/H()*(B.yMax-B.yMin)*2.2});
-addEventListener('pointerup',()=>drag=null);
+renderer.domElement.addEventListener('pointerdown',e=>{if(state==='play')drag={x:e.clientX,y:e.clientY,gy:target.y}});
+addEventListener('pointermove',e=>{if(!drag)return;steer=THREE.MathUtils.clamp((e.clientX-drag.x)/(W()*.2),-1,1);target.y=THREE.MathUtils.clamp(drag.gy-(e.clientY-drag.y)/H()*(B.yMax-B.yMin)*2.2,B.yMin,B.yMax)});
+addEventListener('pointerup',()=>{drag=null;steer=0});
 
 // shift the 3D view so the plane isn't hidden behind the hangar panel
 function frame(){
@@ -404,52 +414,55 @@ const clock=new THREE.Clock();let t=0;
 function loop(){
  requestAnimationFrame(loop);
  const dt=Math.min(clock.getDelta(),.05);t+=dt;
- const p=seaGeo.attributes.position.array,sp=state==='play'?speed:10;
- for(let i=0;i<p.length;i+=3)p[i+1]=seaBase[i+1]+Math.sin(seaBase[i]*.08+t)*.9+Math.cos((seaBase[i+2]+t*sp)*.07)*.9;
- seaGeo.attributes.position.needsUpdate=true;
  if(prop)prop.rotation.z+=dt*30;
 
- let drift=0;
  if(state==='play'){
   const h=save.up.handling,mg=save.up.magnet;
-  speed+=dt*.45;dist+=speed*dt;drift=speed*dt;
+  speed+=dt*.45;dist+=speed*dt;
   const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
   const ky=(keys.arrowup||keys.w?1:0)-(keys.arrowdown||keys.s?1:0);
-  target.x=THREE.MathUtils.clamp(target.x+kx*(16+4*h)*dt,-B.x,B.x);
+  const st=drag?steer:kx,turnMax=1.3+.25*h;
+  yawRate+=(-st*turnMax-yawRate)*Math.min(1,dt*(4+h));
+  yaw+=yawRate*dt;dirs();
+  glider.position.addScaledVector(fwd,speed*dt);
   target.y=THREE.MathUtils.clamp(target.y+ky*(12+3*h)*dt,B.yMin,B.yMax);
-  const px=glider.position.x,py=glider.position.y,f=Math.min(1,dt*(7+1.5*h));
-  glider.position.x+=(target.x-px)*f;glider.position.y+=(target.y-py)*f;
-  vel.set((glider.position.x-px)/dt,(glider.position.y-py)/dt);
-  const catchR=2.1+.4*mg;
+  const py=glider.position.y;
+  glider.position.y+=(target.y-py)*Math.min(1,dt*(7+1.5*h));
+  vel.set(0,(glider.position.y-py)/dt);
+  const catchR=2.1+.4*mg,rel=new THREE.Vector3();
   for(let i=objs.length-1;i>=0;i--){
-   const o=objs[i];o.position.z+=speed*dt;
+   const o=objs[i];
+   rel.subVectors(o.position,glider.position);
+   const ahead=rel.dot(fwd);
    if(o.userData.type==='rock'){
     o.rotation.y+=o.userData.spin*dt;
-    if(inv<=0&&o.position.distanceTo(glider.position)<o.userData.r+.7)hurt();
+    if(inv<=0&&rel.length()<o.userData.r+.7)hurt();
    }else{
     o.rotation.z+=dt;
-    if(mg&&!o.userData.hit&&o.position.z>-40&&o.position.z<0){const k=Math.min(1,dt*.5*mg);o.position.x+=(glider.position.x-o.position.x)*k;o.position.y+=(glider.position.y-o.position.y)*k}
-    if(!o.userData.hit&&Math.abs(o.position.z-glider.position.z)<.9&&Math.hypot(o.position.x-glider.position.x,o.position.y-glider.position.y)<catchR){
-     o.userData.hit=true;score+=10;rings++;o.material=o.material.clone();o.material.transparent=true;
+    if(mg&&!o.userData.hit&&ahead>0&&ahead<40){const k=Math.min(1,dt*.5*mg);o.position.lerp(glider.position,k)}
+    if(!o.userData.hit){
+     o.updateMatrixWorld();
+     const l=o.worldToLocal(glider.position.clone());
+     if(Math.abs(l.z)<.9&&Math.hypot(l.x,l.y)<catchR){o.userData.hit=true;score+=10;rings++;o.material=o.material.clone();o.material.transparent=true}
     }
     if(o.userData.hit){o.scale.multiplyScalar(1+dt*4);o.material.opacity=Math.max(0,o.material.opacity-dt*3)}
    }
-   if(o.position.z>14){scene.remove(o);objs.splice(i,1)}
+   if(ahead<-20||rel.length()>240){scene.remove(o);objs.splice(i,1)}
   }
   if(state==='play'){
-   nextSpawn+=speed*dt;
-   while(nextSpawn>-156){spawn(-170);nextSpawn-=Math.max(9,16-dist/300)}
+   spawnAcc+=speed*dt;
+   const gap=Math.max(9,16-dist/300);
+   while(spawnAcc>gap){spawn(150);spawnAcc-=gap}
    inv-=dt;
    if(save.up.shield&&!shieldOn){shieldT-=dt;if(shieldT<=0)shieldOn=true}
    updHud();
   }
   glider.visible=inv>0?Math.floor(t*14)%2===0:true;
   bubble.visible=shieldOn;
-  glider.rotation.set(vel.y*.04,0,-vel.x*.05);
-  camera.position.x+=(glider.position.x*.6-camera.position.x)*dt*3;
-  camera.position.y+=(glider.position.y+2.5-camera.position.y)*dt*3;
-  camera.position.z=10;
-  camera.lookAt(glider.position.x*.8,glider.position.y,-12);
+  glider.rotation.set(vel.y*.04,yaw,yawRate*.5);
+  const cp=glider.position.clone().addScaledVector(fwd,-10);cp.y=glider.position.y+3;
+  camera.position.lerp(cp,Math.min(1,dt*4));
+  camera.lookAt(glider.position.clone().addScaledVector(fwd,12));
  }else if(state==='hangar'){
   const a=t*.7;
   glider.visible=true;bubble.visible=save.up.shield>0;
@@ -459,8 +472,16 @@ function loop(){
   camera.position.set(Math.sin(c)*11,4.5,Math.cos(c)*11);
   camera.lookAt(0,.6,0);
  }
- for(let i=trailN-1;i>0;i--){trailPts[i*3]=trailPts[(i-1)*3];trailPts[i*3+1]=trailPts[(i-1)*3+1];trailPts[i*3+2]=trailPts[(i-1)*3+2]+drift}
- trailPts[0]=glider.position.x;trailPts[1]=glider.position.y;trailPts[2]=glider.position.z+(state==='play'?1:0);
+ const step=400/60;
+ sea.position.x=Math.round(camera.position.x/step)*step;sea.position.z=Math.round(camera.position.z/step)*step;
+ const p=seaGeo.attributes.position.array;
+ for(let i=0;i<p.length;i+=3){const x=seaBase[i]+sea.position.x,z=seaBase[i+2]+sea.position.z;p[i+1]=seaBase[i+1]+Math.sin(x*.08+t)*.9+Math.cos(z*.07+t*.8)*.9}
+ seaGeo.attributes.position.needsUpdate=true;
+ sky.position.copy(camera.position);
+ sun.position.copy(camera.position).add(new THREE.Vector3(0,18,-360));
+ dl.position.copy(glider.position).add(new THREE.Vector3(-10,20,-10));dl.target.position.copy(glider.position);
+ for(let i=trailN-1;i>0;i--){trailPts[i*3]=trailPts[(i-1)*3];trailPts[i*3+1]=trailPts[(i-1)*3+1];trailPts[i*3+2]=trailPts[(i-1)*3+2]}
+ trailPts[0]=glider.position.x;trailPts[1]=glider.position.y;trailPts[2]=glider.position.z;
  trailGeo.attributes.position.needsUpdate=true;
  renderer.render(scene,camera);
 }

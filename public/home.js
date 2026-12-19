@@ -9,8 +9,8 @@
   var mini = !!(me && me.getAttribute('data-mini') === '1'); // just the Hub button (for games on other sites)
   var showFriends = !(me && me.getAttribute('data-friends') === '0') && !base; // friend lists belong to the hub site
   var COLS = ['#ff5a36', '#3d8bff', '#2fa85a', '#b26bff', '#ff4f8b', '#e08a00', '#139a98', '#8a5a3b'];
-  var GAMES = { hub: 'the hub', 'block-quest': 'Block Quest', 'guess-character': 'Guess the Character', traprun: 'Traprun', 'voice-changer': 'Voice Changer', zoomies: 'Zoomies', blockfall: 'Blockfall 3D', 'sky-glider': 'Sky Glider', 'wet-floor': 'Wet Floor', 'hot-ball': 'Hot Ball' };
-  var ROOMS = { traprun: 1, 'guess-character': 1, 'wet-floor': 1, 'hot-ball': 1, zoomies: 1, 'voice-changer': 1, 'sky-glider': 1, blockfall: 1, 'block-quest': 1 }; // games with a 4-letter room friends can join
+  var GAMES = { hub: 'the hub', 'block-quest': 'Block Quest', 'guess-character': 'Guess the Character', traprun: 'Traprun', 'voice-changer': 'Voice Changer', zoomies: 'Zoomies', blockfall: 'Blockfall 3D', 'sky-glider': 'Sky Glider', 'wet-floor': 'Wet Floor', 'hot-ball': 'Hot Ball', 'plus-speed': '+1 Speed', 'plus-strength': '+1 Strength', 'plus-flight': '+1 Flight', 'egg-heist': 'Muscle Egg Heist' };
+  var ROOMS = { traprun: 1, 'guess-character': 1, 'wet-floor': 1, 'hot-ball': 1, zoomies: 1, 'voice-changer': 1, 'sky-glider': 1, blockfall: 1, 'block-quest': 1, 'plus-speed': 1, 'plus-strength': 1, 'plus-flight': 1, 'egg-heist': 1 }; // games with a 4-letter room friends can join
   var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function rnd(n, set) { var s = '', a = new Uint32Array(n); try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < n; i++) a[i] = Math.random() * 1e9; } for (var j = 0; j < n; j++) s += set[a[j] % set.length]; return s; }

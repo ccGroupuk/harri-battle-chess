@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Voice changer game</title>
-<meta name="claude:search" content="A voice changer game: listen to a mystery voice played through a silly effect and guess whether it is chipmunk, robot, giant, alien, underwater, telephone and more, scoring points and building streaks over ten rounds. A studio mode lets you record or upload your own voice and play it through every effect with a pitch slider. Styled as a chunky cobalt-blue arcade voice machine with a talking speaker face and an oscilloscope screen.">
+<meta name="claude:search" content="A voice changer game: listen to one of ten mystery speakers played through one of over twenty silly effects and guess whether it is chipmunk, robot, monster, bee, villain, glitch, underwater, telephone and more, scoring points and building streaks over ten rounds. A studio mode lets you record or upload your own voice and play it through every effect with a pitch slider. Styled as a chunky cobalt-blue arcade voice machine with a talking speaker face and an oscilloscope screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -184,7 +184,7 @@ h2.sec{font-size:22px;margin:0 0 10px}
 <script>
 {
 const $=id=>document.getElementById(id);
-const NAMES=['Mystery host','Game announcer','Quick brown fox','Mic check'];
+const NAMES=['Mystery host','Game announcer','Quick brown fox','Mic check','Curious Clara','Highland Hamish','Maybe-robot Max','Butler Bernard','Snack fan Sol','City Sal'];
 const curve=k=>{const n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i*2/n-1;c[i]=(3+k)*x*20*(Math.PI/180)/(Math.PI+k*Math.abs(x))}return c};
 const filt=(oc,type,f,q)=>{const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;return b};
 const lfo=(oc,f,depth,param)=>{const o=oc.createOscillator(),g=oc.createGain();o.frequency.value=f;g.gain.value=depth;o.connect(g);g.connect(param);o.start();return o};
@@ -204,6 +204,17 @@ const FX=[
  {id:'ghost',name:'Ghost',d:'Spooky hall',rate:.88,tail:3,build:(oc,s,o)=>{const c=oc.createConvolver();c.buffer=impulse(oc,3,2.5);const w=oc.createGain();w.gain.value=1.4;const dry=oc.createGain();dry.gain.value=.35;s.connect(c);c.connect(w);w.connect(o);s.connect(dry);dry.connect(o)}},
  {id:'mega',name:'Megaphone',d:'Loud and crunchy',build:(oc,s,o)=>{const b=filt(oc,'bandpass',1600,1.2),w=oc.createWaveShaper();w.curve=curve(250);s.connect(b);b.connect(w);w.connect(o)}},
  {id:'wobble',name:'Wobbly',d:'Seasick vibrato',build:(oc,s,o)=>{const d=oc.createDelay();d.delayTime.value=.012;lfo(oc,6.5,.0045,d.delayTime);s.connect(d);d.connect(o)}},
+ {id:'monster',name:'Monster',d:'Grr, under the bed',rate:.55,build:(oc,s,o)=>{const w=oc.createWaveShaper();w.curve=curve(60);const lp=filt(oc,'lowpass',1400);s.connect(w);w.connect(lp);lp.connect(o)}},
+ {id:'baby',name:'Baby',d:'Tiny and wobbly',rate:1.38,build:(oc,s,o)=>{const d=oc.createDelay();d.delayTime.value=.008;lfo(oc,5,.0025,d.delayTime);s.connect(d);d.connect(o)}},
+ {id:'mouse',name:'Mouse',d:'Squeak squeak',rate:2.2,build:(oc,s,o)=>s.connect(o)},
+ {id:'slowmo',name:'Slow-mo',d:'Noooo-oo-oo',rate:.42,build:(oc,s,o)=>s.connect(o)},
+ {id:'walkie',name:'Walkie-talkie',d:'Over and out',build:(oc,s,o)=>{const b=filt(oc,'bandpass',1300,3),w=oc.createWaveShaper();w.curve=curve(120);const n=oc.createBufferSource(),nb=oc.createBuffer(1,oc.length,oc.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*.04;n.buffer=nb;s.connect(b);b.connect(w);w.connect(o);n.connect(o);n.start()}},
+ {id:'choir',name:'Choir of you',d:'Three of you at once',minRate:.8,build:(oc,s,o,r)=>{[.8,1.26].forEach(k=>{const x=oc.createBufferSource();x.buffer=s.buffer;x.playbackRate.value=r*k;const g=oc.createGain();g.gain.value=.7;x.connect(g);g.connect(o);x.start(0)});s.connect(o)}},
+ {id:'villain',name:'Villain',d:'Deep, dark, dramatic',rate:.78,tail:1.5,build:(oc,s,o)=>{const r=ring(oc,s,28),c=oc.createConvolver();c.buffer=impulse(oc,1.5,4);const w=oc.createGain();w.gain.value=.5;s.connect(o);r.connect(o);s.connect(c);c.connect(w);w.connect(o)}},
+ {id:'bee',name:'Bee',d:'Bzzzzz',rate:1.25,build:(oc,s,o)=>{const r=ring(oc,s,210),h=filt(oc,'highpass',700);r.connect(h);h.connect(o)}},
+ {id:'glitch',name:'Glitch',d:'Stuck-stuck-stuck',prep:b=>{const sr=b.sampleRate,d=b.getChannelData(0),out=[];let i=0;while(i<d.length){const n=Math.floor(sr*(.06+Math.random()*.08)),seg=d.subarray(i,i+n),rep=Math.random()<.3?2+(Math.random()*3|0):1;for(let k=0;k<rep;k++)out.push(seg);i+=n}const len=out.reduce((a,x)=>a+x.length,0),r=ctx.createBuffer(1,len,sr),rd=r.getChannelData(0);let p=0;for(const x of out){rd.set(x,p);p+=x.length}return r},build:(oc,s,o)=>s.connect(o)},
+ {id:'radio',name:'Old radio',d:'Crackly 1930s',build:(oc,s,o)=>{const a=filt(oc,'highpass',300),b=filt(oc,'lowpass',2600),pk=filt(oc,'peaking',1000,1);pk.gain.value=8;const w=oc.createWaveShaper();w.curve=curve(15);const n=oc.createBufferSource(),nb=oc.createBuffer(1,oc.length,oc.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()<.0007?(Math.random()*2-1)*.5:(Math.random()*2-1)*.015;n.buffer=nb;s.connect(a);a.connect(b);b.connect(pk);pk.connect(w);w.connect(o);n.connect(o);n.start()}},
+ {id:'stadium',name:'Stadium',d:'Huge announcer echo',tail:2.5,build:(oc,s,o)=>{const c=oc.createConvolver();c.buffer=impulse(oc,2.5,3);const w=oc.createGain();w.gain.value=.8;const d=oc.createDelay(1),fb=oc.createGain();d.delayTime.value=.45;fb.gain.value=.3;s.connect(o);s.connect(c);c.connect(w);w.connect(o);s.connect(d);d.connect(fb);fb.connect(d);d.connect(o)}},
 ];
 const GAMEFX=FX.filter(f=>f.id!=='plain');
 
@@ -217,11 +228,11 @@ const srcName=i=>i<NAMES.length?NAMES[i]:custom[i-NAMES.length].name;
 function reversed(b){const r=ctx.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c).slice();d.reverse();r.copyToChannel?r.copyToChannel(d,c):r.getChannelData(c).set(d)}return r}
 async function render(srcIdx,fx,pitch=1){
   const key=srcIdx+'|'+fx.id+'|'+pitch;if(cache.has(key))return cache.get(key);
-  const all=await sources();let b=all[srcIdx];if(fx.reverse)b=reversed(b);
-  const rate=(fx.rate||1)*pitch,sr=b.sampleRate,len=Math.ceil((b.duration/rate+(fx.tail||0))*sr);
+  const all=await sources();let b=all[srcIdx];if(fx.reverse)b=reversed(b);if(fx.prep)b=fx.prep(b);
+  const rate=(fx.rate||1)*pitch,sr=b.sampleRate,len=Math.ceil((b.duration/Math.min(rate,(fx.minRate||9)*pitch)+(fx.tail||0))*sr);
   const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OAC(1,len,sr);
   const s=oc.createBufferSource();s.buffer=b;s.playbackRate.value=rate;const o=oc.createGain();o.connect(oc.destination);
-  fx.build(oc,s,o);s.start(0);
+  fx.build(oc,s,o,rate);s.start(0);
   const out=await new Promise(res=>{oc.oncomplete=e=>res(e.renderedBuffer);const p=oc.startRendering();if(p&&p.then)p.then(res)});
   const d=out.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}
   if(pk>0){const g=.9/pk;for(let i=0;i<d.length;i++)d[i]*=g}

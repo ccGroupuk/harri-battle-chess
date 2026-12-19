@@ -53,6 +53,17 @@ setInterval(() => { const now = Date.now(); for (const [ip, t] of tries) if (now
 function api(p, req, res) {
   const out = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (req.method === 'GET' && p === '/api/findroom') {
+    // Which game has a room with this 4-letter code? (rooms are named page:/<game>:<xx>-<code>)
+    let code = ''; try { code = new URL(req.url, 'http://x').searchParams.get('c') || ''; } catch {}
+    code = code.toLowerCase().replace(/[^a-z]/g, '');
+    if (code.length !== 4) return out(400, { err: 'bad code' });
+    for (const [name, room] of rooms) {
+      const m = /^page:\/([a-z0-9-]+):([a-z]{2}-[a-z]{4})$/.exec(name);
+      if (m && m[2].slice(3) === code && room.size) return out(200, { game: m[1], join: m[2] });
+    }
+    return out(404, { err: 'not found' });
+  }
   if (req.method === 'GET' && p === '/api/me') { const r = accounts.me(token); return out(r.out ? 401 : 200, r); }
   if (req.method !== 'POST') return out(405, { err: 'POST only' });
   let body = '', big = false;
@@ -123,7 +134,7 @@ const users = new Map();    // code -> { ws, name, where, room, watch:Set }
 const secrets = new Map();  // code -> secret, so nobody else can use your code
 const pending = new Map();  // code -> [{t, from:{code,name}, ...}] waiting until they come online
 const CODE_OK = /^[A-HJ-NP-Z2-9]{6}$/;
-const WHERE_OK = /^(hub|traprun|voice-changer|zoomies|guess-character|block-quest|blockfall|sky-glider|wet-floor|hot-ball)$/;
+const WHERE_OK = /^(hub|traprun|voice-changer|zoomies|guess-character|block-quest|blockfall|sky-glider|wet-floor|hot-ball|plus-speed|plus-strength|plus-flight|egg-heist)$/;
 function fsend(code, obj) {
   const u = users.get(code);
   if (u && u.ws.readyState === 1) { u.ws.send(JSON.stringify(obj)); return true; }

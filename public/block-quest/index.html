@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Block Quest</title>
-<meta name="claude:search" content="A blocky 3D obstacle course game (an obby) in the style of Roblox. A Roblox-style galaxy home menu shows your avatar, level and coins, a Continue row of games and shop picks. Run and jump across floating studded platforms, dodge red kill bricks, grab spinning coins and reach the gold trophy to clear each stage. Earn XP to level up, then spend coins in the shop on XP packs, Double XP, hats, shirts, trails and gear like a speed coil and double jump.">
+<meta name="claude:search" content="A blocky 3D obstacle course game (an obby) in the style of Roblox. A Roblox-style galaxy home menu shows your avatar, level and coins, a Continue row of games and shop picks. Run and jump across floating studded platforms, dodge red kill bricks, grab spinning coins and reach the gold trophy to clear each stage. Earn XP to level up, then spend coins in the shop on XP packs, Double XP, hats, shirts, trails and gear like a speed coil and double jump. A Friends row at the top shows friends who are online now, with their avatar and whether they are in the lobby or playing.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -63,6 +63,11 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
   <div id="toasts" aria-live="polite"></div>
   <div id="netChip" class="chip" hidden></div>
   <div id="cdown" hidden></div>
+  <div class="ov" id="pick" hidden style="z-index:30"><div class="panel">
+    <h2 style="font-size:32px;color:var(--violet)">Pick a game for your room</h2>
+    <div id="pickList"><button data-g="block-quest" data-p="bq" style="--b:#3cb34a"><i>🏆</i><b>Obby race</b><small>Race to the trophy</small></button><button data-g="plus-speed" data-p="sp" style="--b:#ff5a36"><i>👟</i><b>+1 Speed</b><small>Get faster every second</small></button><button data-g="plus-strength" data-p="st" style="--b:#e0392b"><i>💪</i><b>+1 Strength</b><small>Get stronger every second</small></button><button data-g="plus-flight" data-p="fl" style="--b:#3d8bff"><i>🪽</i><b>+1 Flight</b><small>Fly higher every second</small></button><button data-g="egg-heist" data-p="eh" style="--b:#ffc935"><i>🥚</i><b>Muscle Egg Heist</b><small>Steal eggs, train strength</small></button></div>
+    <button class="npb" id="pickX" style="background:#fff4e0">Cancel</button>
+  </div></div>
   <div class="ov" id="netPanel" hidden><div class="panel">
     <h2 style="font-size:32px;color:var(--violet)">Race room</h2>
     <p style="margin:0">Room code <b id="npCode" style="font-size:30px;letter-spacing:4px"></b></p>
@@ -96,6 +101,9 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 #netChip span{border-left:6px solid var(--c);padding-left:6px}
 #cdown{position:absolute;inset:0;display:grid;place-items:center;font:120px 'Lilita One',Impact,sans-serif;color:#ffc935;-webkit-text-stroke:5px #2a1020;pointer-events:none}
 #cdown[hidden]{display:none}
+#pickList{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;width:100%}
+#pickList button{display:grid;gap:2px;justify-items:center;padding:12px 8px;border:3px solid var(--plum);border-radius:16px;background:var(--b);color:#fff;box-shadow:4px 4px 0 var(--plum);font:inherit;cursor:pointer}
+#pickList i{font-style:normal;font-size:34px}#pickList b{font:20px 'Lilita One',Impact,sans-serif;-webkit-text-stroke:1px #2a1020}#pickList small{font:700 13px Nunito,sans-serif;text-shadow:0 1px 2px #000}
 .panel{background:var(--card);color:var(--ink);border:4px solid var(--plum);border-radius:24px;box-shadow:8px 8px 0 var(--violet);width:min(100%,560px);padding:24px;display:grid;gap:14px;text-align:center;justify-items:center}
 .logo{width:min(100%,380px);height:auto}
 .stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -132,6 +140,20 @@ button.pill:hover{background:rgba(255,255,255,.1)}
 .name{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:800;font-size:15px}
 .name input{font:800 16px Nunito,sans-serif;min-height:44px;padding:6px 12px;border:2px solid rgba(255,255,255,.5);border-radius:12px;width:13em;background:rgba(0,0,0,.3);color:#fff}
 .name input:focus-visible{outline:3px solid #ff4fd8;outline-offset:2px}
+.frs{gap:18px}
+.fr{flex:none;width:96px;display:grid;justify-items:center;gap:4px;text-align:center;scroll-snap-align:start;background:none;border:0;padding:0;color:#fff;font:inherit}
+.fr .fc{position:relative;width:84px;height:84px;border-radius:50%;overflow:visible;display:block}
+.fr .fc svg{width:84px;height:84px;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:radial-gradient(circle at 40% 30%,#7d5cff,#2a1270 70%);display:block}
+.fr b{font-size:14px;line-height:1.2;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr small{font-size:12px;opacity:.8;font-weight:700}
+.fr .dot{position:absolute;right:2px;bottom:4px;width:20px;height:20px;border-radius:50%;background:#3ccf6e;border:3px solid #160b40}
+.fr.off{opacity:.5}
+.fr.off .fc svg{filter:grayscale(.7)}
+button.fr{cursor:pointer}
+button.fr .fc{display:grid;place-items:center;border:3px dashed rgba(255,255,255,.7);background:rgba(255,255,255,.08)}
+button.fr:hover .fc,button.fr:focus-visible .fc{background:rgba(255,255,255,.18)}
+button.fr:focus-visible{outline:none}
+.frnote{margin:0 0 4px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.1);color:#e9dcff;font-size:14px;max-width:60ch}
 .rowx{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 14px;scrollbar-color:rgba(255,255,255,.3) transparent}
 .tile{flex:none;width:150px;scroll-snap-align:start;display:grid;gap:3px;align-content:start;text-align:left;background:none;border:0;padding:0;color:#fff;text-decoration:none;font:inherit;cursor:pointer}
 .th{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.2);background:linear-gradient(150deg,var(--a,#5b3cc4),var(--b,#1d1050));box-shadow:0 0 20px rgba(160,100,255,.3);transition:transform .15s,border-color .15s}
@@ -158,6 +180,10 @@ button.pill:hover{background:rgba(255,255,255,.1)}
         <div class="nr"><span class="pill lvp" id="tbLv">Lv 1</span><span class="pill"><svg class="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc935" stroke="#2a1020" stroke-width="2.5"/><path d="M12 6v12M9 9h5a2 2 0 0 1 0 4h-4a2 2 0 0 0 0 4h5" stroke="#2a1020" stroke-width="2" fill="none" stroke-linecap="round"/></svg><b id="tbCoins">0</b></span></div>
       </header>
 
+      <h2 class="rt" id="frCount">Friends</h2>
+      <div class="rowx frs" id="friends"></div>
+      <p class="frnote" id="frNote" hidden>Anyone playing Block Quest on this website right now pops up here. Use the Friends button at the top to add friends and invite them. Friends you've played with stay here as Offline.</p>
+
       <h2 class="rt">You</h2>
       <div class="you">
         <div class="pfp" id="pfp"></div>
@@ -175,12 +201,12 @@ button.pill:hover{background:rgba(255,255,255,.1)}
 <g stroke="#14082e" stroke-width="3" stroke-linejoin="round"><path d="M4 62h38v10H4z" fill="#a3a3a3"/><path d="M58 50h30v9H58z" fill="#3cb34a"/><circle cx="73" cy="38" r="6" fill="#ffc935"/>
 <g transform="translate(14 22)"><rect x="4" y="0" width="14" height="12" fill="#f5cd30"/><rect x="2" y="12" width="18" height="15" fill="#e0392b"/><rect x="-5" y="13" width="7" height="13" fill="#f5cd30"/><rect x="20" y="13" width="7" height="13" fill="#f5cd30"/><rect x="3" y="27" width="7" height="13" fill="#2b4fa8"/><rect x="12" y="27" width="7" height="13" fill="#2b4fa8"/></g></g>
 <text x="50" y="84" text-anchor="middle" font-size="22" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">BLOCK</text><text x="50" y="98" text-anchor="middle" font-size="15" fill="#c9b6ff" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">QUEST</text></svg><span class="go"><svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><path d="M3 1l14 8-14 8z" fill="currentColor"/></svg>Play</span></span><b>Block Quest</b><small id="fStage">Stage 1</small></button>
-        <a class="tile" href="https://claude.ai/artifact/UydZ5TqwiAR4avEokedg17" target="_blank" rel="noopener"><span class="th" style="--a:#7d5cff;--b:#160b40"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="20" cy="18" r="1.5" fill="#fff"/><circle cx="80" cy="12" r="1.5" fill="#fff"/><circle cx="86" cy="44" r="1.2" fill="#fff"/><path d="M50 52C40 30 26 28 18 32c6 4 8 12 6 20 8-6 18-4 26 0zM50 52c10-22 24-24 32-20-6 4-8 12-6 20-8-6-18-4-26 0z" fill="#fff" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><rect x="43" y="26" width="14" height="12" fill="#f5cd30" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><rect x="42" y="38" width="16" height="16" fill="#3d8bff" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><text x="50" y="80" text-anchor="middle" font-size="20" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">+1 FLIGHT</text></svg></span><b>+1 Flight Every Second</b><small>Simulator</small></a><a class="tile" href="https://claude.ai/artifact/VHSBz4n5YzaUpTjYd6Nx5H" target="_blank" rel="noopener"><span class="th" style="--a:#ff5a36;--b:#5a1030"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#14082e" stroke-width="3" stroke-linejoin="round"><rect x="10" y="20" width="34" height="14" fill="#c4452f"/><rect x="10" y="34" width="20" height="14" fill="#c4452f"/><rect x="62" y="22" width="30" height="14" fill="#c4452f"/><rect x="72" y="36" width="20" height="14" fill="#c4452f"/><rect x="40" y="28" width="22" height="22" rx="4" fill="#e0392b"/></g><g fill="#c4452f" stroke="#14082e" stroke-width="2"><rect x="30" y="50" width="8" height="8"/><rect x="62" y="54" width="7" height="7"/><rect x="50" y="14" width="6" height="6"/></g><text x="50" y="82" text-anchor="middle" font-size="16" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">+1 STRENGTH</text></svg></span><b>+1 Strength Every Second</b><small>Simulator</small></a><a class="tile" href="https://claude.ai/artifact/JNEXrjQN6p6yCrFJ1jLBvS" target="_blank" rel="noopener"><span class="th" style="--a:#19b8ff;--b:#1a2a7a"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"><path d="M8 30h22M4 42h26M10 54h18"/></g><g stroke="#14082e" stroke-width="3" stroke-linejoin="round"><rect x="44" y="14" width="16" height="14" fill="#f5cd30"/><rect x="40" y="28" width="22" height="20" fill="#ff5a36"/><rect x="30" y="30" width="10" height="16" fill="#f5cd30" transform="rotate(30 35 30)"/><rect x="62" y="30" width="10" height="16" fill="#f5cd30" transform="rotate(-30 67 30)"/><rect x="40" y="48" width="10" height="14" fill="#2b2b55" transform="rotate(25 45 48)"/><rect x="52" y="48" width="10" height="14" fill="#2b2b55" transform="rotate(-25 57 48)"/></g><text x="50" y="84" text-anchor="middle" font-size="20" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">+1 SPEED</text></svg></span><b>+1 Speed Every Second</b><small>Simulator</small></a><a class="tile" href="https://claude.ai/artifact/Qw5GEQnBWXuKxv5qv38YrZ" target="_blank" rel="noopener"><span class="th" style="--a:#3cb34a;--b:#0f3a2a"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#14082e" stroke-width="3" stroke-linejoin="round"><ellipse cx="50" cy="42" rx="17" ry="22" fill="#ffc935"/><path d="M38 38l6 4 6-5 6 5 6-4" fill="none"/><rect x="14" y="40" width="8" height="18" rx="2" fill="#8a8a99"/><rect x="78" y="40" width="8" height="18" rx="2" fill="#8a8a99"/><rect x="22" y="47" width="56" height="4" fill="#c0c0cc"/></g><text x="50" y="84" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">EGG HEIST</text></svg></span><b>Muscle Egg Heist</b><small>Steal eggs, train strength</small></a><a class="tile" href="https://harri-battle-chess-production.up.railway.app/" target="_blank" rel="noopener"><span class="th" style="--a:#6a3fb5;--b:#1e1240"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff4e0" stroke="#14082e" stroke-width="3" stroke-linejoin="round"><path d="M46 12h8v6h6v8h-6v6h-8v-6h-6v-8h6z"/><path d="M36 34h28l-4 10H40z"/><path d="M40 44h20l5 22H35z"/><rect x="30" y="66" width="40" height="7" rx="3"/></g><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">CHESS</text></svg></span><b>Harri Battle Chess</b><small>Strategy</small></a><a class="tile" href="/traprun/"><span class="th" style="--a:#3d9bff;--b:#1a3a8a"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 66l7-14 7 14 7-14 7 14 7-14 7 14" fill="#c9cdd6" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><path d="M76 66V20" stroke="#14082e" stroke-width="4"/><path d="M78 22h16l-5 8 5 8H78z" fill="#ff5a36" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><rect x="56" y="30" width="16" height="14" rx="5" fill="#ff5a36" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">TRAPRUN</text></svg></span><b>Traprun</b><small>Party platformer</small></a><a class="tile" href="/voice-changer/"><span class="th" style="--a:#ff4f8b;--b:#7a1d6b"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="30" y="14" width="40" height="52" rx="10" fill="#2747d6" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="46" r="11" fill="#1b33a8" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><path d="M36 26q7-8 14 0t14 0" stroke="#7dffb0" stroke-width="3" fill="none"/><path d="M22 28q-8 12 0 24M78 28q8 12 0 24" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">VOICE</text></svg></span><b>Voice Changer</b><small>Guessing game</small></a><a class="tile" href="/zoomies/"><span class="th" style="--a:#2fb8a8;--b:#155a7a"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-20 50 40)"><path d="M30 34h40a8 8 0 1 1 5 10 8 8 0 1 1-5 10H30a8 8 0 1 1-5-10 8 8 0 1 1 5-10z" fill="#fff" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/></g><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">ZOOMIES</text></svg></span><b>Zoomies at Home</b><small>Arcade</small></a><a class="tile" href="https://chat-web-production-97e2dbda.up.railway.app/" target="_blank" rel="noopener"><span class="th" style="--a:#4f6dff;--b:#22237a"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M40 12h42c6 0 10 4 10 10v18c0 6-4 10-10 10h-6l2 10-12-10H40c-6 0-10-4-10-10V22c0-6 4-10 10-10z" fill="#ffc935" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><path d="M14 30h34c6 0 9 4 9 9v14c0 5-3 9-9 9H28l-12 9 3-9h-5c-6 0-9-4-9-9V39c0-5 3-9 9-9z" fill="#fff4e0" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">CHAT</text></svg></span><b>Chat</b><small>Messages and calls</small></a>
+        <a class="tile" href="/plus-flight/"><span class="th" style="--a:#7d5cff;--b:#160b40"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="20" cy="18" r="1.5" fill="#fff"/><circle cx="80" cy="12" r="1.5" fill="#fff"/><circle cx="86" cy="44" r="1.2" fill="#fff"/><path d="M50 52C40 30 26 28 18 32c6 4 8 12 6 20 8-6 18-4 26 0zM50 52c10-22 24-24 32-20-6 4-8 12-6 20-8-6-18-4-26 0z" fill="#fff" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><rect x="43" y="26" width="14" height="12" fill="#f5cd30" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><rect x="42" y="38" width="16" height="16" fill="#3d8bff" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><text x="50" y="80" text-anchor="middle" font-size="20" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">+1 FLIGHT</text></svg></span><b>+1 Flight Every Second</b><small>Simulator</small></a><a class="tile" href="/plus-strength/"><span class="th" style="--a:#ff5a36;--b:#5a1030"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#14082e" stroke-width="3" stroke-linejoin="round"><rect x="10" y="20" width="34" height="14" fill="#c4452f"/><rect x="10" y="34" width="20" height="14" fill="#c4452f"/><rect x="62" y="22" width="30" height="14" fill="#c4452f"/><rect x="72" y="36" width="20" height="14" fill="#c4452f"/><rect x="40" y="28" width="22" height="22" rx="4" fill="#e0392b"/></g><g fill="#c4452f" stroke="#14082e" stroke-width="2"><rect x="30" y="50" width="8" height="8"/><rect x="62" y="54" width="7" height="7"/><rect x="50" y="14" width="6" height="6"/></g><text x="50" y="82" text-anchor="middle" font-size="16" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">+1 STRENGTH</text></svg></span><b>+1 Strength Every Second</b><small>Simulator</small></a><a class="tile" href="/plus-speed/"><span class="th" style="--a:#19b8ff;--b:#1a2a7a"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"><path d="M8 30h22M4 42h26M10 54h18"/></g><g stroke="#14082e" stroke-width="3" stroke-linejoin="round"><rect x="44" y="14" width="16" height="14" fill="#f5cd30"/><rect x="40" y="28" width="22" height="20" fill="#ff5a36"/><rect x="30" y="30" width="10" height="16" fill="#f5cd30" transform="rotate(30 35 30)"/><rect x="62" y="30" width="10" height="16" fill="#f5cd30" transform="rotate(-30 67 30)"/><rect x="40" y="48" width="10" height="14" fill="#2b2b55" transform="rotate(25 45 48)"/><rect x="52" y="48" width="10" height="14" fill="#2b2b55" transform="rotate(-25 57 48)"/></g><text x="50" y="84" text-anchor="middle" font-size="20" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">+1 SPEED</text></svg></span><b>+1 Speed Every Second</b><small>Simulator</small></a><a class="tile" href="/egg-heist/"><span class="th" style="--a:#3cb34a;--b:#0f3a2a"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#14082e" stroke-width="3" stroke-linejoin="round"><ellipse cx="50" cy="42" rx="17" ry="22" fill="#ffc935"/><path d="M38 38l6 4 6-5 6 5 6-4" fill="none"/><rect x="14" y="40" width="8" height="18" rx="2" fill="#8a8a99"/><rect x="78" y="40" width="8" height="18" rx="2" fill="#8a8a99"/><rect x="22" y="47" width="56" height="4" fill="#c0c0cc"/></g><text x="50" y="84" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">EGG HEIST</text></svg></span><b>Muscle Egg Heist</b><small>Steal eggs, train strength</small></a><a class="tile" href="https://harri-battle-chess-production.up.railway.app/" target="_blank" rel="noopener"><span class="th" style="--a:#6a3fb5;--b:#1e1240"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff4e0" stroke="#14082e" stroke-width="3" stroke-linejoin="round"><path d="M46 12h8v6h6v8h-6v6h-8v-6h-6v-8h6z"/><path d="M36 34h28l-4 10H40z"/><path d="M40 44h20l5 22H35z"/><rect x="30" y="66" width="40" height="7" rx="3"/></g><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">CHESS</text></svg></span><b>Harri Battle Chess</b><small>Strategy</small></a><a class="tile" href="/traprun/"><span class="th" style="--a:#3d9bff;--b:#1a3a8a"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 66l7-14 7 14 7-14 7 14 7-14 7 14" fill="#c9cdd6" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><path d="M76 66V20" stroke="#14082e" stroke-width="4"/><path d="M78 22h16l-5 8 5 8H78z" fill="#ff5a36" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><rect x="56" y="30" width="16" height="14" rx="5" fill="#ff5a36" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">TRAPRUN</text></svg></span><b>Traprun</b><small>Party platformer</small></a><a class="tile" href="/voice-changer/"><span class="th" style="--a:#ff4f8b;--b:#7a1d6b"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="30" y="14" width="40" height="52" rx="10" fill="#2747d6" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="46" r="11" fill="#1b33a8" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><path d="M36 26q7-8 14 0t14 0" stroke="#7dffb0" stroke-width="3" fill="none"/><path d="M22 28q-8 12 0 24M78 28q8 12 0 24" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">VOICE</text></svg></span><b>Voice Changer</b><small>Guessing game</small></a><a class="tile" href="/zoomies/"><span class="th" style="--a:#2fb8a8;--b:#155a7a"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-20 50 40)"><path d="M30 34h40a8 8 0 1 1 5 10 8 8 0 1 1-5 10H30a8 8 0 1 1-5-10 8 8 0 1 1 5-10z" fill="#fff" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/></g><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">ZOOMIES</text></svg></span><b>Zoomies at Home</b><small>Arcade</small></a><a class="tile" href="https://chat-web-production-97e2dbda.up.railway.app/" target="_blank" rel="noopener"><span class="th" style="--a:#4f6dff;--b:#22237a"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M40 12h42c6 0 10 4 10 10v18c0 6-4 10-10 10h-6l2 10-12-10H40c-6 0-10-4-10-10V22c0-6 4-10 10-10z" fill="#ffc935" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><path d="M14 30h34c6 0 9 4 9 9v14c0 5-3 9-9 9H28l-12 9 3-9h-5c-6 0-9-4-9-9V39c0-5 3-9 9-9z" fill="#fff4e0" stroke="#14082e" stroke-width="3" stroke-linejoin="round"/><text x="50" y="90" text-anchor="middle" font-size="17" fill="#ffc935" stroke="#14082e" stroke-width="5" paint-order="stroke" stroke-linejoin="round">CHAT</text></svg></span><b>Chat</b><small>Messages and calls</small></a>
       </div>
 
       <h2 class="rt">Race your friends online</h2>
       <div class="onl"><button class="pill on" id="nMake">Make a room</button><input id="nCode" maxlength="4" placeholder="CODE" aria-label="Room code"><button class="pill on" id="nJoin">Join</button><span id="nMsg"></span></div>
-      <p class="small" style="margin-top:6px">Everyone races the same stage. First to the trophy wins extra coins.</p>
+      <p class="small" style="margin-top:6px">Make a room and pick which game you all play. Friends type the code and press Join.</p>
 
       <h2 class="rt">Shop picks</h2>
       <div class="rowx" id="picks"></div>
@@ -189,7 +215,7 @@ button.pill:hover{background:rgba(255,255,255,.1)}
       <div class="rowx" id="inv"></div>
 
       <p class="help" id="controls">Move: WASD or up / down arrows · Look around: left / right arrows, Q / E or drag · Sprint: hold Shift · Jump: Space · Shop: B · Home: Esc</p>
-      <p class="small">Coins are earned by playing. Nothing here costs real money. Progress saves in this browser. Other games open in a new tab.</p>
+      <p class="small">Coins are earned by playing. Nothing here costs real money. Progress saves in this browser. </p>
       <p class="small" id="err" hidden>The 3D engine couldn't load. Check your connection and reload the page.</p>
     </div>
   </div>
@@ -272,8 +298,8 @@ const FH={
  'hat-viking':'<path d="M26 32a22 20 0 0 1 44 0z" fill="#9aa3b2" stroke="#2a1020" stroke-width="3"/><path d="M30 24L16 4l20 14zM66 24L80 4 60 18z" fill="#fff4e0" stroke="#2a1020" stroke-width="3" stroke-linejoin="round"/>',
  'hat-crown':'<path d="M28 30V10l8 9 12-13 12 13 8-9v20z" fill="#ffc935" stroke="#2a1020" stroke-width="3" stroke-linejoin="round"/><circle cx="48" cy="22" r="3" fill="#e0392b"/>',
  'hat-halo':'<ellipse cx="48" cy="12" rx="20" ry="6" fill="none" stroke="#ffe066" stroke-width="5"/>'};
-function face(){const sh=ITEMS.find(i=>i.id===S.eq.shirt);const c=hex(sh?sh.col:0xe0392b);
- return `<svg viewBox="0 0 96 96" aria-label="Your avatar"><rect x="18" y="68" width="60" height="34" rx="6" fill="${c}" stroke="#2a1020" stroke-width="3"/><rect x="28" y="28" width="40" height="40" rx="6" fill="#f5cd30" stroke="#2a1020" stroke-width="3"/><ellipse cx="40" cy="44" rx="3" ry="5" fill="#2a1020"/><ellipse cx="56" cy="44" rx="3" ry="5" fill="#2a1020"/><path d="M38 55q10 8 20 0" stroke="#2a1020" stroke-width="3" fill="none" stroke-linecap="round"/>${FH[S.eq.hat]||''}</svg>`}
+function face(hat,shirt){hat=hat||S.eq.hat;shirt=shirt||S.eq.shirt;const sh=ITEMS.find(i=>i.id===shirt);const c=hex(sh?sh.col:0xe0392b);
+ return `<svg viewBox="0 0 96 96" aria-hidden="true"><rect x="18" y="68" width="60" height="34" rx="6" fill="${c}" stroke="#2a1020" stroke-width="3"/><rect x="28" y="28" width="40" height="40" rx="6" fill="#f5cd30" stroke="#2a1020" stroke-width="3"/><ellipse cx="40" cy="44" rx="3" ry="5" fill="#2a1020"/><ellipse cx="56" cy="44" rx="3" ry="5" fill="#2a1020"/><path d="M38 55q10 8 20 0" stroke="#2a1020" stroke-width="3" fill="none" stroke-linecap="round"/>${FH[hat]||''}</svg>`}
 const TABS=[['xp','XP'],['hat','Hats'],['shirt','Shirts'],['trail','Trails'],['gear','Gear']];
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
 const k='stroke="#2a1020" stroke-width="3" stroke-linejoin="round"';
@@ -298,7 +324,7 @@ function icon(it){
 }
 
 /* ---------- HUD + toasts ---------- */
-function hud(){
+function hud(){try{if(room){const k=[S.name,S.eq.hat,S.eq.shirt,S.level,S.stage].join('|');if(k!==hud.k){hud.k=k;pubMe()}}}catch(e){}
  $('lv').textContent=S.level;
  $('xpFill').style.width=Math.min(100,S.xp/need(S.level)*100)+'%';
  $('xpTxt').textContent=`${S.xp} / ${need(S.level)} XP`;
@@ -352,11 +378,38 @@ $('shop').addEventListener('click',e=>{
  else if(b.dataset.eq){const it=ITEMS.find(i=>i.id===b.dataset.eq);S.eq[it.tab]=it.id;save();renderShop();if(look)look()}
 });
 let mode='home',back='home';
+/* ---------- friends (live, via the room) ---------- */
+const FR_KEY='blockquest-friends';let seen={};try{const d=JSON.parse(localStorage.getItem(FR_KEY)||'{}');if(d&&typeof d==='object')seen=d}catch(e){}
+let room=null,online=[];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cleanN=v=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,16):'';
+const okItem=(v,t)=>typeof v==='string'&&ITEMS.some(i=>i.id===v&&i.tab===t)?v:null;
+function pubMe(){if(room)room.presence({n:S.name,hat:S.eq.hat,shirt:S.eq.shirt,lv:S.level,st:S.stage,m:mode==='play'?'play':'lobby'}).catch(()=>{})}
+function frTile(f,on){const status=on?(f.m==='play'?`Playing · Stage ${f.st}`:'In the lobby'):'Offline';
+ return `<div class="fr${on?'':' off'}"><span class="fc">${face(f.hat||'hat-none',f.shirt||'shirt-red')}${on?'<i class="dot"></i>':''}</span><b>${esc(f.n)}</b><small>${esc(status)}</small></div>`}
+function renderFriends(){
+ const offl=Object.values(seen).filter(f=>f&&typeof f.n==='string'&&f.n.toLowerCase()!==S.name.toLowerCase()&&!online.some(o=>o.n.toLowerCase()===f.n.toLowerCase())).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,12);
+ $('frCount').textContent=room?`Friends (${online.length} online)`:'Friends';
+ $('friends').innerHTML=`<button class="fr" id="addFr"><span class="fc"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" style="border:0;background:none;width:34px;height:34px"><path d="M12 4v16M4 12h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></span><b>Add friends</b><small>How to invite</small></button>`+online.map(f=>frTile(f,true)).join('')+offl.map(f=>frTile(f,false)).join('');
+}
+$('friends').addEventListener('click',e=>{if(e.target.closest('#addFr')){const n=$('frNote');n.hidden=!n.hidden}});
+function syncFriends(){if(!room)return;const byName=new Map();
+ for(const p of room.peers()){if(p.isMe||p.kind!=='viewer')continue;const pr=p.presence||{};const n=cleanN(pr.n);if(!n)continue;
+  const f={n,hat:okItem(pr.hat,'hat'),shirt:okItem(pr.shirt,'shirt'),lv:Number.isInteger(pr.lv)?Math.min(9999,Math.max(1,pr.lv)):1,st:Number.isInteger(pr.st)?Math.min(9999,Math.max(1,pr.st)):1,m:pr.m==='play'?'play':'lobby',t:Date.now()};
+  byName.set(n.toLowerCase(),f)}
+ byName.delete(S.name.toLowerCase());online=[...byName.values()];
+ for(const f of online)seen[f.n.toLowerCase()]=f;
+ const keys=Object.keys(seen);if(keys.length>30)keys.sort((a,b)=>(seen[a].t||0)-(seen[b].t||0)).slice(0,keys.length-30).forEach(k=>delete seen[k]);
+ try{localStorage.setItem(FR_KEY,JSON.stringify(seen))}catch(e){}
+ renderFriends()}
+renderFriends();
+(async()=>{try{if(window.claude&&window.claude.use)room=await window.claude.use('room')}catch(e){room=null}
+ if(!room)return;room.onPeers(()=>syncFriends(),()=>{room=null;online=[];renderFriends()});pubMe();renderFriends()})();
 function openShop(t){if(typeof t==='string')tab=t;if(mode==='shop')return;back=mode;mode='shop';$('shop').hidden=false;$('home').hidden=true;renderShop();$('closeShop').focus()}
 function closeShop(){$('shop').hidden=true;mode=back;if(mode==='home')$('home').hidden=false;else $('c').focus()}
 $('shopBtn').onclick=()=>openShop('xp');$('navShop').onclick=()=>openShop('xp');$('navAv').onclick=()=>openShop('hat');$('picks').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)openShop(b.dataset.tab)});$('closeShop').onclick=closeShop;
-$('playBtn').onclick=()=>{mode='play';$('home').hidden=true;$('c').focus()};
-function goHome(){if(NET.rm){netLeave();toast('You left the race room')}mode='home';$('home').hidden=false;for(const q in K)K[q]=false;hud()}
+$('playBtn').onclick=()=>{mode='play';$('home').hidden=true;$('c').focus();pubMe()};
+function goHome(){if(NET.rm){netLeave();toast('You left the race room')}mode='home';$('home').hidden=false;for(const q in K)K[q]=false;hud();pubMe()}
 $('homeBtn').onclick=goHome;
 let onName=null;
 const nin=$('nameIn');nin.value=S.name;
@@ -676,9 +729,18 @@ function netFrame(dt){
     a.g.position.set(a.x,a.y,a.z);a.g.rotation.y=a.r}
   for(const k in NET.av)if(!live[k]){scene.remove(NET.av[k].g);delete NET.av[k]}
 }
-$('nMake').onclick=()=>netJoin(rc(),true);
-$('nJoin').onclick=()=>netJoin($('nCode').value,false);
-$('nCode').addEventListener('keydown',e=>{if(e.key==='Enter')netJoin($('nCode').value,false)});
+$('nMake').onclick=()=>{$('pick').hidden=false;$('pickList').querySelector('button').focus()};
+$('pickX').onclick=()=>{$('pick').hidden=true};
+$('pickList').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;$('pick').hidden=true;
+  if(b.dataset.g==='block-quest'){netJoin(rc(),true);return}
+  location.href='/'+b.dataset.g+'/?join='+b.dataset.p+'-'+rc()});
+async function findJoin(){const c=$('nCode').value.toLowerCase().replace(/[^a-z]/g,'');if(c.length!==4){nmsg('Type the 4-letter room code first.');return}
+  nmsg('Looking for that room…');
+  try{const r=await fetch('/api/findroom?c='+c);if(r.status===404){nmsg("Can't find that room. Check the code.");return}const d=await r.json();
+    if(d.game==='block-quest'){nmsg('');netJoin(c,false);return}
+    location.href='/'+d.game+'/?join='+d.join}catch(e){nmsg("Couldn't connect. Check your internet and try again.")}}
+$('nJoin').onclick=findJoin;
+$('nCode').addEventListener('keydown',e=>{if(e.key==='Enter')findJoin()});
 $('npStart').onclick=()=>{if(ppl().length>=2)hostRace(S.stage)};
 $('npLeave').onclick=()=>{netLeave();goHome()};
 const qj=(new URLSearchParams(location.search).get('join')||'').toLowerCase();
