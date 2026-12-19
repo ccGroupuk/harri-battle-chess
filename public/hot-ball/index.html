@@ -1034,6 +1034,12 @@ function frame(now){
 window.claude?.hot?.snapshot?.(()=>({map:selMap,bots:nBots,name:uname}));
 const boot=d=>{d=d||{};if(MAPS[d.map])selMap=d.map;if(d.bots>=1&&d.bots<=15)nBots=d.bots;if(typeof d.name==="string"){$("uname").value=d.name;setName(d.name)}renderMenu();buildMap(selMap);requestAnimationFrame(frame)};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+
+{const qj=(new URLSearchParams(location.search).get('join')||'').toLowerCase();let PP=null,auto=false,started=false,t0=0;
+  const enter=async(code,creator)=>{goOnline();await roomP;if(!roomNS||NR)return;connectRoom(code,creator)};
+  if(/^hb-[a-z0-9]{4}$/.test(qj)){history.replaceState(null,'',location.pathname);setTimeout(()=>enter(qj.slice(3).toUpperCase(),false),400)}
+  addEventListener('hubparty',e=>{PP=e.detail;if(!PP||PP.size<2)return;if(!$("uname").value&&PP.name){$("uname").value=PP.name;try{setName(PP.name)}catch(e){}}if(!PP.isHost||auto||qj||NR)return;auto=true;t0=Date.now();enter(makeCode(),true)});
+  setInterval(()=>{if(!PP||!PP.isHost||!auto||started||!NR||!lobbyOn||!amHost()||!myPeer)return;const n=lobbyPeers().length;if(n>=PP.size||(n>=2&&Date.now()-t0>25000)){started=true;startOnline()}},800)}
 }
 </script>
 <script src="/home.js" data-pos="tl" data-push="#hud"></script>

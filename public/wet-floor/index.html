@@ -810,6 +810,12 @@ window.wetFloor={N,act,setGate,hunt:{thinkKid,nabKid,power,flee},update,key,card
 const ready=()=>{$('go').disabled=false;$('go').textContent='Start the night'};
 setTimeout(()=>{try{if(window.THREE)X3=make3D({MW,MH,cell,roomOf,rooms,props,lampAt,L1,L2,LW,LH,los,solid,puddles,calm,small:isTouch,gates:GATE})}catch(e){console.warn('3D graphics unavailable, using the simple renderer.',e);X3=null}
  if(X3){size();$('gl').addEventListener('webglcontextlost',()=>{X3=null;$('gl').style.display='none';size()})}else $('gl').style.display='none';window.wetFloor.X3=X3;ready();requestAnimationFrame(frame)},60);
+
+{const qj=(new URLSearchParams(location.search).get('join')||'').toLowerCase();let PP=null,auto=false,started=false,t0=0;
+  const enter=async code=>{await online();for(let i=0;i<40&&!N.api;i++)await new Promise(r=>setTimeout(r,250));if(N.api&&!N.R)joinGame(code)};
+  if(/^g-[a-z0-9]{3,10}$/.test(qj)){history.replaceState(null,'',location.pathname);setTimeout(()=>enter(qj),300)}
+  addEventListener('hubparty',e=>{PP=e.detail;if(!PP||PP.size<2)return;if(!$('nick').value&&PP.name)$('nick').value=PP.name;if(!PP.isHost||auto||qj||N.R)return;auto=true;t0=Date.now();enter('g-'+uid())});
+  setInterval(()=>{if(!PP||!PP.isHost||!auto||started||!N.R||!N.host||mode!=='lobby')return;const n=players().length;if(n>=PP.size||(n>=2&&Date.now()-t0>25000)){started=true;try{audio()}catch(e){}newRound();try{const r=lock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}},800)}
 }
 </script><style>.screen{padding-top:calc(env(safe-area-inset-top) + 60px)}</style>
 <script src="/home.js" data-pos="tl" data-push="#top"></script>

@@ -73,7 +73,9 @@
     var lobby = makeRoom('page:' + page + ':lobby');
     lobby.join = function (code) {
       var r = makeRoom('page:' + page + ':' + String(code).slice(0, 40));
-      return r.ready;
+      var tell = function (c) { try { window.dispatchEvent(new CustomEvent('hubroom', { detail: c })); } catch (e) {} };
+      var leave = r.leave; r.leave = function () { tell(null); return leave(); };
+      return r.ready.then(function (x) { tell(String(code).toLowerCase()); return x; });
     };
     lobbyP = lobby.ready.then(function () { return lobby; }, function () { lobbyP = null; return null; });
     return lobbyP;

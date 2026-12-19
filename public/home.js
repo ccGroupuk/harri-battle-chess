@@ -10,7 +10,7 @@
   var showFriends = !(me && me.getAttribute('data-friends') === '0') && !base; // friend lists belong to the hub site
   var COLS = ['#ff5a36', '#3d8bff', '#2fa85a', '#b26bff', '#ff4f8b', '#e08a00', '#139a98', '#8a5a3b'];
   var GAMES = { hub: 'the hub', 'block-quest': 'Block Quest', 'guess-character': 'Guess the Character', traprun: 'Traprun', 'voice-changer': 'Voice Changer', zoomies: 'Zoomies', blockfall: 'Blockfall 3D', 'sky-glider': 'Sky Glider', 'wet-floor': 'Wet Floor', 'hot-ball': 'Hot Ball' };
-  var ROOMS = { traprun: 1, 'guess-character': 1 }; // games with a 4-letter room friends can join
+  var ROOMS = { traprun: 1, 'guess-character': 1, 'wet-floor': 1, 'hot-ball': 1 }; // games with a 4-letter room friends can join
   var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function rnd(n, set) { var s = '', a = new Uint32Array(n); try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < n; i++) a[i] = Math.random() * 1e9; } for (var j = 0; j < n; j++) s += set[a[j] % set.length]; return s; }
@@ -368,8 +368,13 @@
     var party = null, partyId = store('hubParty') || '', going = false;
     var voiceOn = store('hubVoice') === '1', muted = store('hubMute') === '1', mic = null, pcs = {}, iceWait = {}, audios = {}, needTap = false;
     function inParty(code) { return !!(party && party.members.some(function (x) { return x.code === code; })); }
+    function tellGame() {
+      var info = party ? { id: party.id, isHost: party.host === myCode, size: party.members.length, name: name } : null;
+      window.hubParty = info;
+      try { window.dispatchEvent(new CustomEvent('hubparty', { detail: info })); } catch (e) {}
+    }
     function setParty(p) {
-      var was = party; party = p; partyId = p ? p.id : ''; store('hubParty', partyId);
+      var was = party; party = p; partyId = p ? p.id : ''; store('hubParty', partyId); setTimeout(tellGame, 0);
       if (!p) { stopVoice(true); if (was) toast('You left the party.', [['OK', 'w']], 4000); }
       else {
         if (!was) { sayHi(); if (voiceOn) startVoice(true); }
@@ -382,6 +387,8 @@
     function partyGo(m) {
       var s = { where: m.where, room: m.room };
       if (going || (m.where === WHERE && (!ROOMS[m.where] || !m.room || m.room === myRoom))) return;
+      // already on this game: give it a moment, it may be joining that room right now
+      if (m.where === WHERE && !m.wait) { m.wait = 1; setTimeout(function () { partyGo(m); }, 4000); return; }
       going = true;
       var why = m.why === 'vote' ? 'The party voted for ' + GAMES[m.where] + '!' : 'Following ' + hostName() + ' to ' + GAMES[m.where] + '…';
       toast(why, [], 0);
@@ -407,7 +414,7 @@
       else { vr.appendChild(btn(muted ? 'Unmute' : 'Mute', 'sm b', toggleMute)); vr.appendChild(btn('Leave voice', 'sm w', function () { stopVoice(false); })); }
       if (needTap) vr.appendChild(btn('Tap to hear', 'sm', playAll));
       box.appendChild(vr);
-      if (!amHost) {
+      {
         var mine = (party.members.filter(function (x) { return x.code === myCode; })[0] || {}).vote;
         var vf = el('form', 'hbRow'); var sel = el('select'); sel.setAttribute('aria-label', 'Vote for a game');
         Object.keys(GAMES).forEach(function (g) { if (g === 'hub') return; var o = el('option', '', GAMES[g]); o.value = g; if (g === mine) o.selected = true; sel.appendChild(o); });
@@ -416,7 +423,7 @@
         box.appendChild(vf);
         if (mine) box.appendChild(btn('Cancel my vote', 'sm w', function () { send({ t: 'p:vote', game: null }); }));
       }
-      box.appendChild(el('p', 'hbNote', 'Everyone goes where the host goes. If everyone else votes for the same game, the whole party goes there instead.'));
+      box.appendChild(el('p', 'hbNote', 'Everyone goes where the host goes. If everyone (the host too) votes for the same game, the whole party goes there.'));
       box.appendChild(btn('Leave party', 'sm w', function () { send({ t: 'p:leave' }); }));
       fbody.appendChild(box);
     }

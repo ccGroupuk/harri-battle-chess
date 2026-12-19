@@ -150,7 +150,7 @@ const accounts = createAccounts({
 });
 for (const [code, secret] of accounts.codes()) secrets.set(code, secret); // profile codes stay theirs
 function fclean(m) {
-  return { name: clean(m.name, 20) || 'Someone', where: WHERE_OK.test(m.where) ? m.where : 'hub', room: /^[a-z]{4}$/.test(m.room || '') ? m.room : null };
+  return { name: clean(m.name, 20) || 'Someone', where: WHERE_OK.test(m.where) ? m.where : 'hub', room: /^[a-z0-9-]{3,16}$/.test(m.room || '') ? m.room : null };
 }
 
 // ---- Guess the Character: rooms and scores live in guess/game.js ----
@@ -158,7 +158,7 @@ const guessGame = createGuessGame({ clean });
 
 // ---- parties: friends who move between games together, with voice chat ----
 // The host leads: when the host opens a game, everyone else is sent there.
-// If every other member votes for the same different game, the whole party goes there.
+// If everyone in the party (host too) votes for the same game, the whole party goes there.
 const parties = new Map();   // id -> { id, host, members: Map(code -> { name, seen }), invited: Set, votes: Map(code -> game), at: {where, room} }
 const partyOf = new Map();   // code -> party id
 const PARTY_MAX = 8;
@@ -194,16 +194,16 @@ function partyMoved(code) {
   if (!P || !u) return;
   if (P.members.has(code)) P.members.get(code).name = u.name;
   if (P.host !== code) { partyTell(P); return; }
-  const at = { where: u.where, room: u.room || null };
+  const at = { where: u.where, room: u.room || null, t: Date.now() };
   const moved = !P.at || P.at.where !== at.where || P.at.room !== at.room;
   P.at = at;
   if (moved && at.where !== 'hub') partyGo(P, at.where, at.room, 'host', code); else partyTell(P);
 }
 function partyCheckVotes(P) {
-  const others = [...P.members.keys()].filter(c => c !== P.host);
-  if (!others.length) return;
-  const first = P.votes.get(others[0]);
-  if (!first || !others.every(c => P.votes.get(c) === first)) return;
+  const all = [...P.members.keys()];
+  if (all.length < 2) return;
+  const first = P.votes.get(all[0]);
+  if (!first || !all.every(c => P.votes.get(c) === first)) return;
   const host = users.get(P.host);
   if (host && host.where === first) { P.votes.clear(); return; }
   partyGo(P, first, null, 'vote');
@@ -213,7 +213,13 @@ function partyMsg(ws, m) {
   if (!me || !u || u.ws !== ws) return;
   const id = partyOf.get(me), P = id && parties.get(id);
   if (m.t === 'p:hello') {               // a page loaded: tell them about their party, if it still exists
-    if (P && m.id === P.id) { P.members.get(me).seen = Date.now(); ws.send(JSON.stringify(partyState(P))); partyMoved(me); }
+    if (P && m.id === P.id) {
+      P.members.get(me).seen = Date.now(); ws.send(JSON.stringify(partyState(P))); partyMoved(me);
+      // a member whose page was still loading when the host moved: catch them up
+      const a = P.at;
+      if (P.host !== me && a && a.where !== 'hub' && Date.now() - a.t < 30000 && (u.where !== a.where || (a.room && u.room !== a.room)))
+        ws.send(JSON.stringify({ t: 'p:go', where: a.where, room: a.room, why: 'host' }));
+    }
     else if (m.id) ws.send('{"t":"p:gone"}');
     return;
   }

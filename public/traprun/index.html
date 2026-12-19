@@ -2433,6 +2433,9 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{last=performance.now();keys.l=keys.r=keys.j=keys.s=false;TR.keys.s=false});
 
 rebuild();resize();menu();requestAnimationFrame(frame);getRoom();
+{const qj=(new URLSearchParams(location.search).get('join')||'').toLowerCase();let PP=null,auto=false,started=false,t0=0;
+  addEventListener('hubparty',e=>{PP=e.detail;if(!PP||PP.size<2||!PP.isHost||auto||NET.rm||qj)return;auto=true;t0=Date.now();if(!NET.myName&&PP.name)NET.myName=PP.name.slice(0,14);G.nameCb=null;hide();joinRoom(rc(),true)});
+  setInterval(()=>{if(!PP||!PP.isHost||!auto||G.phase!=='lobby'||!NET.rm||!NET.host||NET.starting)return;const n=lobbyPeers().length;if(n>=PP.size||(n>=2&&Date.now()-t0>25000))lobbyFlag()},1700)}
 {const q=(new URLSearchParams(location.search).get('join')||'').toLowerCase();if(/^[a-z]{4}$/.test(q)){try{history.replaceState(null,'',location.pathname)}catch(e){}
   setTimeout(()=>{if(!NET.myName){let n='';try{n=localStorage.getItem('plankparty-name')||localStorage.getItem('hubChatName')||''}catch(e){}if(n)NET.myName=n.slice(0,14)}G.nameCb=null;hide();joinRoom(q,false)},400)}}
 }
