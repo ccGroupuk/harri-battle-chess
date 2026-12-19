@@ -61,6 +61,11 @@
       '.hbF .who{flex:1;min-width:0}.hbF .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hbF .who small{font-size:12px;opacity:.75;display:block}' +
       '.hbF .rm{border:0;background:none;font:800 18px system-ui;color:#2a1020;opacity:.5;cursor:pointer;width:32px;height:36px}' +
       '.hbNote{font-size:13px;margin:0;padding:6px 2px}' +
+      '#hbAcct,#hbFList{display:flex;flex-direction:column;gap:8px}#hbAcct{padding-bottom:6px;border-bottom:2px dashed rgba(42,16,32,.3)}' +
+      '.hbAc{background:#fff;border:3px solid #2a1020;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}' +
+      '.hbAc .hbRow{flex-wrap:wrap}.hbAc label{font:800 13px Nunito,system-ui;display:flex;flex-direction:column;gap:4px}' +
+      '.hbAc label.tick{flex-direction:row;align-items:center;gap:8px;font-size:14px;cursor:pointer}.hbAc label.tick input{flex:none;width:22px;height:22px;margin:0;accent-color:#2fa85a}' +
+      '.hbAc .err{color:#c0182f;font:800 13px Nunito,system-ui;margin:0}.hbAc button[type=submit]{flex:1}' +
       '#hbToasts{position:fixed;z-index:2147483002;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 20px));pointer-events:none}' +
       '.hbT{pointer-events:auto;background:#fff8ec;color:#2a1020;border:3px solid #2a1020;border-radius:16px;box-shadow:4px 4px 0 #2a1020;padding:12px 14px;font:700 15px/1.35 Nunito,system-ui,sans-serif}' +
       '.hbT .hbRow{margin-top:10px;justify-content:flex-end}' +
@@ -92,7 +97,7 @@
     fp.id = 'hbFP'; fp.className = 'hbP'; fp.setAttribute('aria-label', 'Friends'); fp.setAttribute('aria-hidden', 'true');
     fp.innerHTML =
       '<div class="hbHead"><div class="hbTitle" role="heading" aria-level="2">Friends</div><button class="hbX" id="hbFX" type="button" aria-label="Close friends">×</button></div>' +
-      '<div id="hbFBody"></div>';
+      '<div id="hbFBody"><div id="hbAcct"></div><div id="hbFList"></div></div>';
 
     var toasts = document.createElement('div'); toasts.id = 'hbToasts'; toasts.setAttribute('aria-live', 'assertive');
 
@@ -115,13 +120,46 @@
     var requests = [];           // {code,name}
     var status = {};             // code -> {on,name,where,room}
     var myRoom = null, ws = null, ping = null, tries = 0, unread = 0, open = null, codeTaken = false;
-    function saveFriends() { store('hubFriends', JSON.stringify(friends)); }
+    function saveFriends() { store('hubFriends', JSON.stringify(friends)); if (typeof sync === 'function') sync(); }
     function findF(code) { for (var i = 0; i < friends.length; i++) if (friends[i].code === code) return friends[i]; return null; }
     function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+
+    // ---------- profile (optional; guests can play without one) ----------
+    var token = null; try { token = localStorage.getItem('hubToken') || sessionStorage.getItem('hubToken'); } catch (e) {}
+    var account = null, acctView = null, syncT = null;
+    function call(path, body) {
+      var o = { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' } };
+      if (token) o.headers.Authorization = 'Bearer ' + token;
+      if (body) o.body = JSON.stringify(body);
+      return fetch(path, o).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); });
+    }
+    function keepToken(t, keep) {
+      token = t;
+      try { localStorage.removeItem('hubToken'); sessionStorage.removeItem('hubToken'); if (t) (keep ? localStorage : sessionStorage).setItem('hubToken', t); } catch (e) {}
+    }
+    function sync() {
+      if (!account || !token) return;
+      clearTimeout(syncT);
+      syncT = setTimeout(function () { call('/api/save', { name: name, col: col, friends: friends }).then(function (r) { if (r.status === 401) loggedOut(); }, function () {}); }, 400);
+    }
+    function useProfile(p) {
+      var newCode = p.code !== myCode;
+      account = p.username; name = p.name || name; col = (p.col | 0) % 8; myCode = p.code; secret = p.secret;
+      friends = (p.friends || []).slice(); status = {};
+      store('hubChatName', name); store('hubChatCol', String(col)); store('hubFriendCode', myCode); store('hubFriendSecret', secret); store('hubFriends', JSON.stringify(friends));
+      codeTaken = false; showName(); renderA(); renderF();
+      if (newCode) reconnect(); else hello();
+    }
+    function loggedOut() { // back to a fresh guest, so the next person on this device doesn't get your friends
+      keepToken(null); account = null; acctView = null; name = ''; friends = []; status = {}; requests = [];
+      myCode = rnd(6, ABC); secret = rnd(32, ABC.toLowerCase() + ABC);
+      store('hubChatName', ''); store('hubFriendCode', myCode); store('hubFriendSecret', secret); store('hubFriends', '[]');
+      codeTaken = false; showName(); setFDot(); renderA(); renderF(); reconnect();
+    }
     function hello() { if (!showFriends) return; send({ t: 'f:hello', code: myCode, secret: secret, name: name || 'Someone', where: WHERE, room: myRoom, watch: friends.map(function (f) { return f.code; }) }); }
     function update() { if (!showFriends) return; send({ t: 'f:update', name: name || 'Someone', where: WHERE, room: myRoom }); }
     function watch() { if (!showFriends) return; send({ t: 'f:watch', watch: friends.map(function (f) { return f.code; }) }); }
-    function setName(n) { name = n.slice(0, 20); store('hubChatName', name); showName(); update(); renderF(); }
+    function setName(n) { name = n.slice(0, 20); store('hubChatName', name); showName(); update(); renderF(); renderA(); sync(); }
     window.addEventListener('hubroom', function (e) { myRoom = e.detail || null; update(); renderF(); });
 
     // ---------- panels ----------
@@ -172,7 +210,59 @@
     });
 
     // ---------- friends ----------
-    var fbody = $('hbFBody'), fdot = $('hbFDot');
+    var fbody = $('hbFList'), abody = $('hbAcct'), fdot = $('hbFDot');
+    function field(label, nm, type, auto, val) {
+      var l = el('label', '', label); var i = el('input'); i.name = nm; i.type = type; i.autocomplete = auto; i.required = true;
+      i.autocapitalize = 'none'; i.spellcheck = false; if (val) i.value = val; if (type === 'password') i.minLength = 6; i.maxLength = nm === 'username' ? 16 : (nm === 'name' ? 20 : 100);
+      l.appendChild(i); return l;
+    }
+    function renderA() {
+      if (!abody) return;
+      abody.textContent = '';
+      var box = el('div', 'hbAc');
+      if (account) {
+        var who = el('div', ''); who.appendChild(document.createTextNode('Logged in as ')); var b = el('b', '', name); b.style.color = COLS[col]; who.appendChild(b);
+        box.appendChild(who); box.appendChild(el('p', 'hbNote', 'Your username is ' + account + '. Your friends are saved, so you can log in on any phone or computer.'));
+        var r = el('div', 'hbRow'); r.appendChild(btn('Log out', 'sm w', function () { call('/api/logout', {}).catch(function () {}); loggedOut(); }));
+        box.appendChild(r); abody.appendChild(box); return;
+      }
+      if (!acctView) {
+        box.appendChild(el('div', '', "You're playing as a guest."));
+        box.appendChild(el('p', 'hbNote', 'Make a profile to keep your name and friends on any phone or computer.'));
+        var r2 = el('div', 'hbRow');
+        r2.appendChild(btn('Make a profile', 'sm g', function () { acctView = 'signup'; renderA(); }));
+        r2.appendChild(btn('Log in', 'sm b', function () { acctView = 'login'; renderA(); }));
+        box.appendChild(r2); abody.appendChild(box); return;
+      }
+      var up = acctView === 'signup';
+      var f = el('form', 'hbAc'); f.method = 'post'; f.action = '#';
+      f.appendChild(el('div', 'hbTitle', up ? 'Make a profile' : 'Log in'));
+      if (up) f.appendChild(el('p', 'hbNote', "No email needed. Don't use your full real name. Your username is just for logging in; friends only see your name."));
+      f.appendChild(field('Username', 'username', 'text', 'username'));
+      if (up) f.appendChild(field('Name your friends see', 'name', 'text', 'nickname', name));
+      f.appendChild(field('Password', 'password', 'password', up ? 'new-password' : 'current-password'));
+      var tick = el('label', 'tick'); var cb = el('input'); cb.type = 'checkbox'; cb.name = 'keep'; cb.checked = true; tick.appendChild(cb); tick.appendChild(document.createTextNode('Keep me logged in'));
+      f.appendChild(tick);
+      var err = el('p', 'err', ''); f.appendChild(err);
+      var row = el('div', 'hbRow'); var go = el('button', 'hbBtn g', up ? 'Make my profile' : 'Log in'); go.type = 'submit'; row.appendChild(go);
+      row.appendChild(btn('Back', 'w', function () { acctView = null; renderA(); })); f.appendChild(row);
+      f.appendChild(btn(up ? 'I already have a profile' : 'Make a new profile instead', 'sm w', function () { acctView = up ? 'login' : 'signup'; renderA(); }));
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var v = { username: f.elements.username.value.trim(), password: f.elements.password.value, keep: cb.checked };
+        if (up) { v.name = f.elements.name.value.trim(); v.code = myCode; v.secret = secret; v.col = col; v.friends = friends; } else v.friends = friends;
+        go.disabled = true; err.textContent = '';
+        call(up ? '/api/signup' : '/api/login', v).then(function (r) {
+          go.disabled = false;
+          if (!r.token) { err.textContent = r.err || 'Something went wrong. Try again.'; return; }
+          // let the phone or browser offer to remember the password
+          try { if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({ id: v.username.toLowerCase(), password: v.password, name: r.profile.name })).catch(function () {}); } catch (_) {}
+          keepToken(r.token, v.keep); acctView = null; useProfile(r.profile);
+        }, function () { go.disabled = false; err.textContent = "Couldn't reach the hub. Check the internet and try again."; });
+      });
+      abody.appendChild(f);
+      setTimeout(function () { try { f.elements.username.focus(); } catch (_) {} }, 50);
+    }
     function placeText(s) {
       if (!s || !s.on) return 'Offline';
       if (ROOMS[s.where] && s.room) return 'In ' + GAMES[s.where] + ' room ' + s.room.toUpperCase();
@@ -303,8 +393,10 @@
       };
       ws.onclose = function () { clearInterval(ping); if (tries++ < 30) setTimeout(connect, Math.min(1000 * tries, 8000)); };
     }
+    function reconnect() { if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} } clearInterval(ping); tries = 0; connect(); }
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && ws && ws.readyState > 1) { tries = 0; connect(); } });
-    showName(); renderF(); setFDot(); connect();
+    showName(); renderA(); renderF(); setFDot(); connect();
+    if (token && showFriends) call('/api/me').then(function (r) { if (r.profile) useProfile(r.profile); else if (r.status === 401) { keepToken(null); renderA(); } }, function () {});
   }
   if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
 })();
