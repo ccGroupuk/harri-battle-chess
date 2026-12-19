@@ -97,8 +97,27 @@ main{max-width:1240px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-tem
 .bar i{display:block;height:100%;background:var(--pink);width:0;transition:width .3s}
 .end{text-align:center;padding:12px 0}
 .end h2{font-size:clamp(30px,5vw,44px);margin:6px 0}
+#net{margin-bottom:14px}.nrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#net input{min-height:48px;border:3px solid var(--line);border-radius:14px;padding:0 12px;font:500 16px Rubik,sans-serif;background:var(--card);color:var(--ink);min-width:0;width:160px}
+#codeIn{width:96px!important;text-transform:uppercase;letter-spacing:3px}
+#net .next{margin-top:0}.lnk{background:none;border:0;text-decoration:underline;font-weight:700;color:var(--ink);min-height:44px}
+.code{font-family:Bungee,sans-serif;letter-spacing:3px;color:var(--pink)}
+#plist,#board{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+#plist li,#board li{border:3px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700}
+#board li.me{background:var(--yel);color:#141414}
 </style>
   <section class="panel" id="gamePanel">
+    <div id="net">
+      <div class="nrow" id="netOff"><button class="next" id="bOnline">Play online with a friend</button></div>
+      <div id="netLob" hidden>
+        <div class="nrow" id="netOut"><input id="nm" maxlength="14" placeholder="Your name" aria-label="Your name"><button class="next" id="bMake">Make a room</button>
+          <input id="codeIn" maxlength="4" placeholder="CODE" aria-label="Room code"><button class="next" id="bJoin">Join</button><button class="lnk" id="bBack">Back</button></div>
+        <div id="netIn" hidden><p class="q">Room code <b id="codeShow" class="code"></b></p><ul id="plist"></ul>
+          <div class="nrow"><button class="next" id="bStart">Start!</button><button class="lnk" id="bLeave">Leave</button></div></div>
+        <p class="msg" id="lmsg"></p>
+      </div>
+      <ul id="board" hidden></ul>
+    </div>
     <div class="stats">
       <div class="stat"><b id="sRound">1/10</b><span>Round</span></div>
       <div class="stat"><b id="sScore">0</b><span>Score</span></div>
@@ -160,6 +179,7 @@ h2.sec{font-size:22px;margin:0 0 10px}
   </section>
 </main>
 
+<script src="/room.js?v=2"></script>
 <script src="clips.js"></script>
 <script>
 {
@@ -323,6 +343,61 @@ $('tGame').addEventListener('click',()=>setMode('game'));$('tStudio').addEventLi
 $('playBtn').addEventListener('click',playMystery);
 document.addEventListener('keydown',e=>{if(mode!=='game'||e.target.closest('input'))return;if(e.key===' '&&e.target===document.body){e.preventDefault();playMystery()}const n=+e.key;if(n>=1&&n<=G.opts.length&&!G.done)answer(n-1)});
 newGame();
+
+// ================= online: everyone hears the same voices and races to guess =================
+// The host's game picks each round and shares it; everyone answers on their own screen and shares their score.
+const NET={on:false,host:false,rm:null,code:null,me:null,R:null,ans:0,auto:false};
+const st2=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+$('nm').value=st2('vcg-name')||st2('hubChatName')||'';
+const myNm=()=>($('nm').value||'').trim().slice(0,14)||'Player';
+const lm=t=>$('lmsg').textContent=t||'';
+const players=()=>NET.rm?NET.rm.peers().filter(p=>p.presence&&p.presence.n).sort((a,b)=>(b.presence.h?1:0)-(a.presence.h?1:0)||String(a.peer).localeCompare(b.peer)):[];
+function lobView(){const inR=!!NET.rm;$('netOut').hidden=inR;$('netIn').hidden=!inR;if(!inR)return;$('codeShow').textContent=NET.code.toUpperCase();
+ const pl=players();$('plist').replaceChildren(...pl.map(p=>{const li=document.createElement('li');li.textContent=(p.presence.n||'Player')+(p.sameTab?' (you)':'')+(p.presence.h?' ★':'');return li}));
+ $('bStart').hidden=!NET.host;$('bStart').disabled=pl.length<2;
+ lm(NET.host?(pl.length<2?'Waiting for a friend to join… Tell them the code!':'Press Start when everyone is here.'):'Waiting for the host to start…')}
+function board(){const R=NET.R;$('board').hidden=!NET.on;if(!NET.on)return;
+ $('board').replaceChildren(...players().map(p=>{const li=document.createElement('li');const pr=p.presence;li.className=p.sameTab?'me':'';
+  li.textContent=(p.sameTab?'You':(pr.n||'Player'))+' '+(pr.sc||0)+(R&&pr.ans===R.n?' ✓':'');return li}))}
+async function enterRoom(code,asHost){if(NET.rm)return;st2('vcg-name',myNm());lm('Connecting…');
+ try{const lobby=await window.claude.use('room');if(!lobby)throw 0;NET.rm=await lobby.join('vc-'+code.toLowerCase())}catch(e){lm("Couldn't connect. Check your internet and try again.");return}
+ NET.code=code.toLowerCase();NET.host=asHost;NET.rm.onPeers(onPeers);NET.rm.presence({n:myNm(),h:asHost?1:0,sc:0,ans:0,R:null});
+ if(!asHost)setTimeout(()=>{if(NET.rm&&!players().some(p=>p.presence.h))lm("Can't find that room. Check the code.")},4000);lobView()}
+function leaveRoom(){if(NET.rm)NET.rm.leave();NET.rm=null;NET.on=false;NET.R=null;NET.host=false;$('netLob').hidden=true;$('netOff').hidden=false;$('board').hidden=true;$('nextBtn').disabled=false;newGame()}
+function onPeers(){const h=players().find(p=>p.presence.h);
+ if(!NET.host&&NET.rm){if(NET.on&&!h){alert2('The host left the game.');leaveRoom();return}
+  const R=h&&h.presence.R;if(R&&(!NET.R||R.n!==NET.R.n||R.end!==NET.R.end)){NET.R=R;applyRound(R)}}
+ if(NET.host&&NET.on&&NET.R&&!NET.R.end&&!NET.nextT){const pl=players();if(pl.length&&pl.every(p=>p.presence.ans===NET.R.n)){NET.nextT=setTimeout(()=>{NET.nextT=null;hostNext()},2600)}}
+ if(!NET.on)lobView();board()}
+function alert2(t){$('msg').textContent=t}
+// the host makes a round from the built-in voices (your own recordings stay on your device)
+function hostRound(n){const fx=GAMEFX[Math.random()*GAMEFX.length|0],count=n>6?6:4;
+ const opts=shuffle([fx,...shuffle(GAMEFX.filter(f=>f!==fx)).slice(0,count-1)]);
+ return{n,src:Math.random()*NAMES.length|0,fx:fx.id,opts:opts.map(f=>f.id),end:false}}
+function hostNext(){if(!NET.host||!NET.R)return;if(NET.R.n>=ROUNDS){NET.R={...NET.R,end:true}}else NET.R=hostRound(NET.R.n+1);NET.rm.presence({R:NET.R}).catch(()=>{});applyRound(NET.R)}
+function applyRound(R){if(R.end){G.round=ROUNDS;finishNet();return}
+ if(!NET.on||R.n===1){NET.on=true;G={round:0,score:0,streak:0,best:0,right:0};$('endBody').hidden=true;$('gameBody').hidden=false;$('netLob').hidden=true;$('netOff').hidden=true;$('againBtn').hidden=false;if(!NET.host)NET.rm.presence({sc:0,ans:0}).catch(()=>{})}
+ const byId=id=>FX.find(f=>f.id===id);G.round=R.n;G.plays=0;G.done=false;G.src=R.src;G.fx=byId(R.fx);G.opts=R.opts.map(byId);
+ $('opts').innerHTML=G.opts.map((f,i)=>`<button class="opt" data-i="${i}">${f.name}<small>${f.d}</small></button>`).join('');
+ $('msg').textContent='Round '+R.n+': press play and pick the effect. Everyone hears the same voice!';$('nextBtn').hidden=true;$('origBtn').hidden=true;
+ $('playBtn').textContent='▶ Play mystery voice';$('rRight').textContent='';stats();board()}
+function finishNet(){finish();const pl=players().map(p=>({n:p.sameTab?'You':(p.presence.n||'Player'),s:p.sameTab?G.score:(p.presence.sc||0)})).sort((a,b)=>b.s-a.s);
+ $('endRank').textContent=pl[0]&&pl[0].n==='You'?'You win!':(pl[0]?pl[0].n+' wins!':'');$('endNote').textContent=pl.map(r=>r.n+': '+r.s).join(' · ');
+ $('againBtn').hidden=!NET.host;if(!NET.host)$('endNote').textContent+=' · Waiting for the host to play again…'}
+function hostStart(){if(!NET.host||players().length<2)return;NET.on=false;NET.R=hostRound(1);NET.rm.presence({R:NET.R,sc:0,ans:0}).catch(()=>{});applyRound(NET.R)}
+$('bOnline').addEventListener('click',()=>{$('netOff').hidden=true;$('netLob').hidden=false;lobView();lm('')});
+$('bBack').addEventListener('click',()=>{$('netLob').hidden=true;$('netOff').hidden=false});
+$('bMake').addEventListener('click',()=>{const A='abcdefghjkmnpqrstuvwxyz';let c='';for(let i=0;i<4;i++)c+=A[Math.random()*A.length|0];enterRoom(c,true)});
+$('bJoin').addEventListener('click',()=>{const c=$('codeIn').value.toLowerCase().replace(/[^a-z]/g,'');if(c.length!==4){lm('Codes are 4 letters.');return}enterRoom(c,false)});
+$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('bJoin').click()});
+$('bStart').addEventListener('click',hostStart);$('bLeave').addEventListener('click',leaveRoom);
+// share my answer and score after each guess, and hide Next (the host moves everyone on)
+const _answer=answer;answer=function(i){const was=G.done;_answer(i);if(NET.on&&!was&&G.done){$('nextBtn').hidden=true;$('msg').textContent+=' Waiting for everyone…';NET.rm.presence({sc:G.score,ans:G.round}).catch(()=>{});board()}};
+const _again=$('againBtn');_again.addEventListener('click',e=>{if(NET.on||NET.rm){e.stopImmediatePropagation();if(NET.host){NET.on=false;hostStart()}}},true);
+{const qj=(new URLSearchParams(location.search).get('join')||'').toLowerCase();let PP=null,auto=false,t0=0;
+ if(/^vc-[a-z]{4}$/.test(qj)){history.replaceState(null,'',location.pathname);$('netOff').hidden=true;$('netLob').hidden=false;setTimeout(()=>enterRoom(qj.slice(3),false),300)}
+ addEventListener('hubparty',e=>{PP=e.detail;if(!PP||PP.size<2)return;if(!$('nm').value&&PP.name)$('nm').value=PP.name;if(!PP.isHost||auto||qj||NET.rm)return;auto=true;t0=Date.now();$('netOff').hidden=true;$('netLob').hidden=false;$('bMake').click()});
+ setInterval(()=>{if(!PP||!PP.isHost||!auto||!NET.rm||NET.on||!NET.host)return;const n=players().length;if(n>=PP.size||(n>=2&&Date.now()-t0>25000)){auto=false;hostStart()}},900)}
 }
 </script>
 <script src="/home.js" data-pos="tl" data-push="header"></script>
