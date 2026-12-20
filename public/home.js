@@ -549,10 +549,12 @@
         else if (m.t === 'p:go') { partyGo(m); }
         else if (m.t === 'p:sig') { onSig(m.from, m.data || {}); }
       };
-      ws.onclose = function () { clearInterval(ping); if (tries++ < 30) setTimeout(connect, Math.min(1000 * tries, 8000)); };
+      ws.onclose = function () { clearInterval(ping); tries++; setTimeout(connect, Math.min(1000 * tries, 8000)); };
     }
     function reconnect() { if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} } clearInterval(ping); tries = 0; connect(); }
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && ws && ws.readyState > 1) { tries = 0; connect(); } });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState !== 'visible') return; if (ws && ws.readyState === 1) hello(); else if (!ws || ws.readyState > 1) { tries = 0; connect(); } });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) reconnect(); });
+    window.addEventListener('online', function () { if (!ws || ws.readyState > 1) reconnect(); });
     showName(); renderA(); renderF(); setFDot(); connect();
     if (token && showFriends) call('/api/me').then(function (r) { if (r.profile) useProfile(r.profile); else if (r.status === 401) { keepToken(null); renderA(); } }, function () {});
   }

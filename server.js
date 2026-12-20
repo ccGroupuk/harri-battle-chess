@@ -173,6 +173,24 @@ const guessGame = createGuessGame({ clean });
 const parties = new Map();   // id -> { id, host, members: Map(code -> { name, seen }), invited: Set, votes: Map(code -> game), at: {where, room} }
 const partyOf = new Map();   // code -> party id
 const PARTY_MAX = 8;
+// Parties are saved to a file so they survive the server restarting (every update restarts it).
+const PARTY_FILE = path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'parties.json');
+let partySaved = '';
+try {
+  const now = Date.now();
+  for (const p of JSON.parse(fs.readFileSync(PARTY_FILE, 'utf8')) || []) {
+    const P = { id: p.id, host: p.host, members: new Map(p.members.map(([c, x]) => [c, { name: x.name, seen: now }])), invited: new Set(p.invited || []), votes: new Map(), at: p.at ? Object.assign({}, p.at, { t: now }) : null };
+    if (!P.members.size) continue;
+    parties.set(P.id, P); for (const c of P.members.keys()) partyOf.set(c, P.id);
+  }
+  if (parties.size) console.log('parties: restored', parties.size);
+} catch (e) { if (e.code !== 'ENOENT') console.error('parties: could not read', e.message); }
+setInterval(() => {
+  const txt = JSON.stringify([...parties.values()].map(P => ({ id: P.id, host: P.host, members: [...P.members], invited: [...P.invited].slice(-20), at: P.at })));
+  if (txt === partySaved) return;
+  partySaved = txt;
+  fs.mkdir(path.dirname(PARTY_FILE), { recursive: true }, () => fs.writeFile(PARTY_FILE + '.tmp', txt, e => { if (!e) fs.rename(PARTY_FILE + '.tmp', PARTY_FILE, () => {}); }));
+}, 3000).unref();
 function newPartyId() { let s = ''; while (s.length < 10) s += Math.random().toString(36).slice(2); return s.slice(0, 10); }
 function partyState(P) {
   return {
@@ -228,7 +246,8 @@ function partyMsg(ws, m) {
       P.members.get(me).seen = Date.now(); ws.send(JSON.stringify(partyState(P))); partyMoved(me);
       // a member whose page was still loading when the host moved: catch them up
       const a = P.at;
-      if (P.host !== me && a && a.where !== 'hub' && Date.now() - a.t < 30000 && (u.where !== a.where || (a.room && u.room !== a.room)))
+      const hostOn = users.get(P.host);
+      if (P.host !== me && a && a.where !== 'hub' && hostOn && hostOn.where === a.where && (u.where !== a.where || (a.room && u.room !== a.room)))
         ws.send(JSON.stringify({ t: 'p:go', where: a.where, room: a.room, why: 'host' }));
     }
     else if (m.id) ws.send('{"t":"p:gone"}');
