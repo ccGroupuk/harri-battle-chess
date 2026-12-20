@@ -151,19 +151,19 @@
       account = p.username; name = p.name || name; col = (p.col | 0) % 8; myCode = p.code; secret = p.secret;
       friends = (p.friends || []).slice(); status = {};
       store('hubChatName', name); store('hubChatCol', String(col)); store('hubFriendCode', myCode); store('hubFriendSecret', secret); store('hubFriends', JSON.stringify(friends));
-      codeTaken = false; showName(); renderA(); renderF();
+      codeTaken = false; showName(); renderA(); renderF(); shareProfile();
       if (newCode) reconnect(); else hello();
     }
     function loggedOut() { // back to a fresh guest, so the next person on this device doesn't get your friends
       keepToken(null); account = null; acctView = null; name = ''; friends = []; status = {}; requests = [];
       myCode = rnd(6, ABC); secret = rnd(32, ABC.toLowerCase() + ABC);
       store('hubChatName', ''); store('hubFriendCode', myCode); store('hubFriendSecret', secret); store('hubFriends', '[]');
-      codeTaken = false; showName(); setFDot(); renderA(); renderF(); reconnect();
+      codeTaken = false; showName(); setFDot(); renderA(); renderF(); reconnect(); shareProfile();
     }
     function hello() { if (!showFriends) return; setTimeout(function () { if (partyId) send({ t: 'p:hello', id: partyId }); }, 0); send({ t: 'f:hello', code: myCode, secret: secret, name: name || 'Someone', where: WHERE, room: myRoom, watch: friends.map(function (f) { return f.code; }) }); }
     function update() { if (!showFriends) return; send({ t: 'f:update', name: name || 'Someone', where: WHERE, room: myRoom }); }
     function watch() { if (!showFriends) return; send({ t: 'f:watch', watch: friends.map(function (f) { return f.code; }) }); }
-    function setName(n) { name = n.slice(0, 20); store('hubChatName', name); showName(); update(); renderF(); renderA(); sync(); }
+    function setName(n) { name = n.slice(0, 20); store('hubChatName', name); showName(); if (account) shareProfile(); update(); renderF(); renderA(); sync(); }
     window.addEventListener('hubroom', function (e) { myRoom = e.detail || null; update(); renderF(); });
 
     // ---------- panels ----------
@@ -184,6 +184,38 @@
 
     // ---------- chat ----------
     var list = $('hbList'), input = $('hbIn'), dot = $('hbDot'), nameBox = $('hbName'), myMsgs = new Set();
+    // Logged in to the hub = logged in to every game: put your profile name into each game's name box.
+    var NAME_BOXES = '#nameIn,#nName,#snName,#nm,#nick,#uname,#nmIn';
+    function fillNames(root) {
+      if (!account || !name) return;
+      var list = (root || document).querySelectorAll ? (root || document).querySelectorAll(NAME_BOXES) : [];
+      Array.prototype.forEach.call(list, function (i) {
+        if (i.closest && i.closest('#hbPanel,#hbFP,#hbToasts')) return;
+        var n = name.slice(0, +i.getAttribute('maxlength') || 20);
+        if (i.value === n) return;
+        i.value = n; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }
+    function shareProfile() {
+      window.hubProfile = account ? { username: account, name: name, col: col, code: myCode } : null;
+      try { window.dispatchEvent(new CustomEvent('hubprofile', { detail: window.hubProfile })); } catch (e) {}
+      fillNames();
+    }
+    if (!base && window.MutationObserver) new MutationObserver(function (ms) {
+      if (!account) return;
+      ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) fillNames(n.parentNode || n); }); });
+    }).observe(document.documentElement, { childList: true, subtree: true });
+    // Chess lives on its own site: hand it a one-time ticket so it logs you in too.
+    if (!base) document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href*="harri-battle-chess-production.up.railway.app"]');
+      if (!a || !account || !token || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      var href = a.href.replace(/\/+$/, ''), tab = a.target === '_blank' ? window.open('', '_blank') : null;
+      call('/api/ticket', {}).then(function (r) {
+        var url = r.ticket ? href + '/hub-login?t=' + r.ticket : a.href;
+        if (tab) tab.location = url; else location.href = url;
+      }, function () { if (tab) tab.location = a.href; else location.href = a.href; });
+    }, true);
     function showName() {
       nameBox.textContent = '';
       if (name) {

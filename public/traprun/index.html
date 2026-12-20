@@ -1862,6 +1862,7 @@ const myLabel=()=>NET.myName||CRITS[NET.myCrit].name;
 let LNAMES=[];try{LNAMES=JSON.parse(localStorage.getItem('plankparty-lnames')||'[]');if(!Array.isArray(LNAMES))LNAMES=[]}catch(e){LNAMES=[]}
 const cleanName=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,14);
 function saveMyName(){try{localStorage.setItem('plankparty-name',NET.myName)}catch(e){}}
+addEventListener('hubprofile',e=>{const p=e.detail;if(!p||!p.name)return;const n=cleanName(p.name).slice(0,14);if(n&&n!==NET.myName){NET.myName=n;saveMyName();try{pushMe()}catch(_){}}});
 function holCard(){const today=holidayFor(new Date());
   show(`<h2>Holiday themes</h2><p>Auto picks the theme for today's date${today?` (today: ${HOLS[today].emoji} ${esc(HOLS[today].name)})`:''}.</p>
   <div class="holgrid"><button class="tb${HOL_PICK==='auto'?' on':''}" data-act="holset" data-v="auto">📅 Auto</button><button class="tb${HOL_PICK==='none'?' on':''}" data-act="holset" data-v="none">🚫 None</button>

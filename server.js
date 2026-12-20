@@ -65,6 +65,21 @@ function api(p, req, res) {
     return out(404, { err: 'not found' });
   }
   if (req.method === 'GET' && p === '/api/me') { const r = accounts.me(token); return out(r.out ? 401 : 200, r); }
+  // One-time tickets so another site (Harri Battle Chess) can log you in with your hub account.
+  if (req.method === 'POST' && p === '/api/ticket') {
+    const r = accounts.me(token);
+    if (r.out) return out(401, r);
+    const t = require('crypto').randomBytes(24).toString('hex');
+    tickets.set(t, { username: r.profile.username, name: r.profile.name, exp: Date.now() + 120000 });
+    for (const [k, v] of tickets) if (v.exp < Date.now()) tickets.delete(k);
+    return out(200, { ticket: t });
+  }
+  if (req.method === 'GET' && p === '/api/redeem') {
+    let t = ''; try { t = new URL(req.url, 'http://x').searchParams.get('t') || ''; } catch {}
+    const v = tickets.get(t); tickets.delete(t);
+    if (!v || v.exp < Date.now()) return out(404, { err: 'expired' });
+    return out(200, { username: v.username, name: v.name });
+  }
   if (req.method !== 'POST') return out(405, { err: 'POST only' });
   let body = '', big = false;
   req.on('data', c => { body += c; if (body.length > 32 * 1024) { big = true; req.destroy(); } });
@@ -153,6 +168,7 @@ function queue(code, obj) {
   if (q.some(x => x.t === obj.t && x.from.code === obj.from.code)) return;
   q.push(obj); if (q.length > 20) q.shift(); pending.set(code, q);
 }
+const tickets = new Map(); // one-time hub login tickets: ticket -> { username, name, exp }
 const accounts = createAccounts({
   dir: process.env.DATA_DIR || path.join(__dirname, 'data'),
   clean,
