@@ -134,7 +134,7 @@ const users = new Map();    // code -> { ws, name, where, room, watch:Set }
 const secrets = new Map();  // code -> secret, so nobody else can use your code
 const pending = new Map();  // code -> [{t, from:{code,name}, ...}] waiting until they come online
 const CODE_OK = /^[A-HJ-NP-Z2-9]{6}$/;
-const WHERE_OK = /^(hub|traprun|voice-changer|zoomies|guess-character|block-quest|blockfall|sky-glider|wet-floor|hot-ball|plus-speed|plus-strength|plus-flight|egg-heist)$/;
+const WHERE_OK = /^(hub|traprun|voice-changer|zoomies|guess-character|block-quest|blockfall|sky-glider|wet-floor|hot-ball|plus-speed|plus-strength|plus-flight|egg-heist|rope-swinger)$/;
 function fsend(code, obj) {
   const u = users.get(code);
   if (u && u.ws.readyState === 1) { u.ws.send(JSON.stringify(obj)); return true; }

@@ -53,9 +53,15 @@
   }
   function leave() {
     if (!NET.rm) return; try { NET.rm.leave(); } catch (e) {}
-    NET.rm = null; for (var k in NET.av) NET.o.scene.remove(NET.av[k].g); NET.av = {}; view();
+    NET.rm = null; for (var k in NET.av) { if (NET.o.onAvGone) NET.o.onAvGone(NET.av[k]); NET.o.scene.remove(NET.av[k].g); } NET.av = {}; view();
   }
   function makeAv(name, col) {
+    if (NET.o.makeAv) {
+      var T0 = NET.o.THREE, g0 = NET.o.makeAv(col), cv0 = document.createElement('canvas'); cv0.width = 384; cv0.height = 96;
+      var tex0 = new T0.CanvasTexture(cv0), sp0 = new T0.Sprite(new T0.SpriteMaterial({ map: tex0, transparent: true, depthTest: false }));
+      var ts = NET.o.tagScale || 1; sp0.scale.set(4.2 * ts, 1.05 * ts, 1); sp0.position.y = NET.o.tagY || 4.1; sp0.renderOrder = 5; g0.add(sp0);
+      return { g: g0, legs: null, arms: null, w: 0, cv: cv0, tex: tex0, label: '' };
+    }
     var T = NET.o.THREE, g = new T.Group(), L = function (c) { return new T.MeshLambertMaterial({ color: c }); };
     var sk = L(0xf5cd30), sh = L(col), pa = L(0x2b2b55);
     function lim(w, h, d, m, x, y) { var q = new T.Group(); q.position.set(x, y, 0); var b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.y = -h / 2; q.add(b); g.add(q); return q; }
@@ -84,7 +90,7 @@
     var o = NET.o, me = o.av();
     if (now - NET.pub > 110) {
       NET.pub = now;
-      NET.rm.presence({ s: [+me.position.x.toFixed(2), +me.position.y.toFixed(2), +me.position.z.toFixed(2), +me.rotation.y.toFixed(2)], v: Math.floor(o.stat()), c: o.col() });
+      NET.rm.presence({ s: [+me.position.x.toFixed(2), +me.position.y.toFixed(2), +me.position.z.toFixed(2), +me.rotation.y.toFixed(2)], v: Math.floor(o.stat()), c: o.col(), x: o.extra ? o.extra() : null });
     }
     if (now - NET.tagT > 1000) { NET.tagT = now; view(); }
     var live = {};
@@ -96,10 +102,10 @@
       a.x += (s[0] - a.x) * k; a.y += (s[1] - a.y) * k; a.z += (s[2] - a.z) * k;
       var dr = s[3] - a.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); a.r += dr * k; a.w += mv * 1.6;
       var sw = Math.sin(a.w) * Math.min(1, mv * 4) * .9;
-      a.arms[0].rotation.x = sw; a.arms[1].rotation.x = -sw; a.legs[0].rotation.x = -sw; a.legs[1].rotation.x = sw;
-      a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.r; label(a, pr.n || 'Friend', pr.v);
+      if (a.arms) { a.arms[0].rotation.x = sw; a.arms[1].rotation.x = -sw; a.legs[0].rotation.x = -sw; a.legs[1].rotation.x = sw; }
+      a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.r; label(a, pr.n || 'Friend', pr.v); if (o.onAv) o.onAv(a, pr.x, dt);
     });
-    for (var id in NET.av) if (!live[id]) { o.scene.remove(NET.av[id].g); delete NET.av[id]; }
+    for (var id in NET.av) if (!live[id]) { if (o.onAvGone) o.onAvGone(NET.av[id]); o.scene.remove(NET.av[id].g); delete NET.av[id]; }
   }
   window.SIMNET = {
     init: function (o) {
