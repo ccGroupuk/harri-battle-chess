@@ -1,6 +1,6 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
-import { Express } from "express";
+import express, { Express } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
@@ -87,6 +87,81 @@ export function setupAuth(app: Express) {
     } catch (err) {
       done(err);
     }
+  });
+
+
+  // ---------- Log in with Harri's Game Hub account ----------
+  // The hub gives the browser a one-time ticket; we ask the hub who it belongs to.
+  // The first time, the player links it to their chess account (or makes a new chess player).
+  const HUB = process.env.HUB_URL || "https://harris-game-hub.up.railway.app";
+  const linksReady = pool.query("CREATE TABLE IF NOT EXISTS hub_links (hub_user text PRIMARY KEY, user_id integer NOT NULL)").catch((e) => console.error("hub_links:", e.message));
+  const esc = (v: string) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
+  const page = (title: string, body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#3a2470,#120b26);color:#fff;font:16px/1.45 system-ui,sans-serif;padding:16px}
+.box{max-width:440px;width:100%;background:#1f1540;border:3px solid #ffc935;border-radius:18px;padding:22px}h1{margin:0 0 8px;font-size:24px;color:#ffc935}
+input{width:100%;box-sizing:border-box;min-height:44px;border-radius:10px;border:2px solid #6b5bb0;background:#120b26;color:#fff;font:inherit;padding:0 12px;margin:4px 0 10px}
+button{min-height:46px;width:100%;border-radius:999px;border:3px solid #2a1230;background:#ffc935;color:#2a1230;font:700 17px system-ui,sans-serif;cursor:pointer;margin-top:4px}
+.alt{background:#fff4e0}hr{border:0;border-top:2px dashed #4b3d85;margin:18px 0}.err{color:#ff9aa8;font-weight:700}small{color:#c8bfee}</style></head><body><div class="box">${body}</div></body></html>`;
+  const loginAs = (req: any, res: any, userId: number) => {
+    storage.getLeaderboardEntry(userId).then((u: any) => {
+      if (!u) return res.redirect("/");
+      req.session.hubPending = null;
+      req.login(u, (err: any) => (err ? res.redirect("/") : res.redirect("/")));
+    }, () => res.redirect("/"));
+  };
+  const linkPage = (req: any, res: any, err = "") => {
+    const h = req.session.hubPending;
+    if (!h) return res.redirect("/");
+    res.type("html").send(page("Link your hub account", `<h1>Hi ${esc(h.name)}!</h1>
+<p>Link your Game Hub account to chess. You only do this once. After that, being logged in to the hub logs you in here too.</p>
+${err ? `<p class="err">${esc(err)}</p>` : ""}
+<form method="post" action="/hub-link/existing"><b>I already play chess here</b><br><small>Log in to your chess account once to link it.</small>
+<input name="username" placeholder="Chess username" autocomplete="username" required><input name="password" type="password" placeholder="Chess password" autocomplete="current-password" required>
+<button>Link my chess account</button></form><hr>
+<form method="post" action="/hub-link/new"><b>I'm new to chess</b><br><small>Make a new chess player called ${esc(h.name)}.</small><button class="alt">Make my chess player</button></form>`));
+  };
+  app.get("/hub-login", async (req: any, res) => {
+    const t = String(req.query.t || "");
+    if (!/^[a-f0-9]{48}$/.test(t)) return res.redirect("/");
+    try {
+      const r = await fetch(`${HUB}/api/redeem?t=${t}`);
+      if (!r.ok) return res.redirect("/");
+      const h: any = await r.json();
+      if (!h || !h.username) return res.redirect("/");
+      await linksReady;
+      const q = await pool.query("SELECT user_id FROM hub_links WHERE hub_user=$1", [h.username]);
+      if (q.rows[0]) return loginAs(req, res, q.rows[0].user_id);
+      req.session.hubPending = { hubUser: h.username, name: String(h.name || h.username).slice(0, 20) };
+      req.session.save(() => res.redirect("/hub-link"));
+    } catch (e) { console.error("hub-login:", (e as any).message); res.redirect("/"); }
+  });
+  app.get("/hub-link", (req, res) => linkPage(req, res));
+  app.post("/hub-link/existing", express.urlencoded({ extended: false }), async (req: any, res) => {
+    const h = req.session.hubPending;
+    if (!h) return res.redirect("/");
+    const now = Date.now();
+    req.session.hubTries = (req.session.hubTries || []).filter((x: number) => now - x < 600000);
+    if (req.session.hubTries.length >= 8) return linkPage(req, res, "Too many tries. Wait 10 minutes and try again.");
+    const user: any = await storage.getUserByUsername(String(req.body.username || "").trim());
+    if (!user || !(await comparePasswords(String(req.body.password || ""), user.password))) {
+      req.session.hubTries.push(now);
+      return linkPage(req, res, "That chess username or password isn't right.");
+    }
+    await linksReady;
+    await pool.query("INSERT INTO hub_links (hub_user, user_id) VALUES ($1,$2) ON CONFLICT (hub_user) DO UPDATE SET user_id=$2", [h.hubUser, user.id]);
+    loginAs(req, res, user.id);
+  });
+  app.post("/hub-link/new", async (req: any, res) => {
+    const h = req.session.hubPending;
+    if (!h) return res.redirect("/");
+    let base = String(h.name).replace(/[^A-Za-z0-9 _-]/g, "").trim().slice(0, 16) || "Player";
+    if (/^har+i$/i.test(base)) base = base + " Jr";
+    let name = base, n = 1;
+    while (await storage.getUserByUsername(name)) name = `${base}${++n}`;
+    const user: any = await storage.createUser({ name, password: await hashPassword(randomBytes(24).toString("hex")), wins: 0, losses: 0, xp: 0 } as any);
+    await linksReady;
+    await pool.query("INSERT INTO hub_links (hub_user, user_id) VALUES ($1,$2) ON CONFLICT (hub_user) DO UPDATE SET user_id=$2", [h.hubUser, user.id]);
+    loginAs(req, res, user.id);
   });
 
   app.post("/api/register", async (req, res, next) => {
