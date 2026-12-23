@@ -11,7 +11,10 @@ import { ensureDrawingsTable } from "./drawings";
 
 // The owner account. Matched on both ID and name, so a renamed or re-created
 // account can't pick up owner powers. To change owner, edit this list.
-const OWNERS: { id: number; name: string }[] = [{ id: 30, name: "harri10" }];
+const OWNERS: { id: number; name: string }[] = [
+  { id: 30, name: "harri10" },
+  { id: 32, name: "harrison is the best" },
+];
 const MAX_PRICE = 100_000;
 const MAX_PENDING_PER_PLAYER = 5;
 
