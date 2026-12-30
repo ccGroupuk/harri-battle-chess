@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Shield, Skull, Loader2 } from "lucide-react";
+import { Shield, Skull, Loader2, Swords } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
 export default function AuthPage() {
@@ -19,7 +20,13 @@ export default function AuthPage() {
   });
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
-  const { loginMutation, registerMutation } = useAuth();
+  const { loginMutation, registerMutation, playAsGuest } = useAuth();
+  const [, setLocation] = useLocation();
+
+  const handleGuest = () => {
+    playAsGuest();
+    setLocation("/");
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,6 +127,21 @@ export default function AuthPage() {
               {isLogin ? "LOGIN & BATTLE" : "CREATE PROFILE"}
             </Button>
           </form>
+
+          <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-white/10" /> OR <span className="h-px flex-1 bg-white/10" />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleGuest}
+            disabled={isPending}
+            className="w-full h-12 font-bold border-2 border-yellow-500/60"
+            data-testid="button-play-guest"
+          >
+            <Swords className="w-5 h-5 mr-2" /> PLAY AS GUEST
+          </Button>
+          <p className="mt-2 text-center text-xs text-muted-foreground">No login needed. Guests don't earn XP.</p>
 
           <div className="mt-6 text-center text-sm text-muted-foreground">
             {isLogin ? "Don't have a profile yet? " : "Already have a profile? "}

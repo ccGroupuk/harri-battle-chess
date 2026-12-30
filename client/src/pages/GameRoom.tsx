@@ -57,7 +57,7 @@ export default function GameRoom() {
     : null;
 
   // Fetch equipped items for current player
-  const parsedPlayerId = currentPlayerId ? parseInt(currentPlayerId) : null;
+  const parsedPlayerId = user && currentPlayerId ? parseInt(currentPlayerId) : null;
   const { data: equippedItems = [] } = useQuery<PlayerPurchase[]>({
     queryKey: ["/api/shop/equipped", parsedPlayerId],
     enabled: !!parsedPlayerId,

@@ -24,13 +24,27 @@ import { FriendAlerts } from "@/components/FriendAlerts";
 import { HolidayTheme } from "@/components/HolidayTheme";
 
 function Router() {
-  const { user, isLoading } = useAuth();
+  const { user, isGuest, isLoading } = useAuth();
 
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-12 h-12 animate-spin text-primary" />
       </div>
+    );
+  }
+
+  // Guests can play on this device; every other page needs an account.
+  if (isGuest) {
+    return (
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/game/:id" component={GameRoom} />
+        <Route path="/custom-army" component={CustomArmyBuilder} />
+        <Route path="/tutorial" component={Tutorial} />
+        <Route path="/three-player" component={ThreePlayerGame} />
+        <Route component={AuthPage} />
+      </Switch>
     );
   }
 

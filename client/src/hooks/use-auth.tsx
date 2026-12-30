@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useContext } from "react";
+import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import {
   useQuery,
   useMutation,
@@ -10,6 +10,11 @@ import { useToast } from "@/hooks/use-toast";
 
 type AuthContextType = {
   user: User | null;
+  /** Playing without an account: no XP, shop, friends or online matches. */
+  isGuest: boolean;
+  playAsGuest: () => void;
+  /** Leave guest mode and go back to the login screen. */
+  exitGuest: () => void;
   isLoading: boolean;
   error: Error | null;
   loginMutation: UseMutationResult<User, Error, any>;
@@ -19,8 +24,39 @@ type AuthContextType = {
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 
+// Kept for this browser tab only, so a refresh mid-game doesn't throw a guest out.
+const GUEST_KEY = "hbc_guest";
+
+function readGuest() {
+  try {
+    return sessionStorage.getItem(GUEST_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function saveGuest(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(GUEST_KEY, "1");
+    else sessionStorage.removeItem(GUEST_KEY);
+  } catch {}
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
+  const [guest, setGuest] = useState(readGuest);
+
+  const playAsGuest = () => {
+    // Don't show guests the drawings of whoever was logged in before.
+    queryClient.removeQueries({ queryKey: ["/api/drawings/me"] });
+    saveGuest(true);
+    setGuest(true);
+  };
+
+  const exitGuest = () => {
+    saveGuest(false);
+    setGuest(false);
+  };
 
   const {
     data: user,
@@ -38,6 +74,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     staleTime: Infinity,
   });
+
+  // Logging in ends guest mode, so signing out later shows the login screen.
+  useEffect(() => {
+    if (user) exitGuest();
+  }, [user]);
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: any) => {
@@ -109,6 +150,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user: user ?? null,
+        isGuest: guest && !user,
+        playAsGuest,
+        exitGuest,
         isLoading,
         error,
         loginMutation,

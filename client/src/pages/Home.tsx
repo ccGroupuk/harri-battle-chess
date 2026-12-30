@@ -1,7 +1,7 @@
 import { useCreateGame } from "@/hooks/use-game";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Shield, Skull, Zap, LogOut, Star } from "lucide-react";
+import { Shield, Skull, Zap, LogOut, LogIn, Star } from "lucide-react";
 import {
   ComputerIcon,
   SmashIcon,
@@ -123,7 +123,7 @@ const AI_LEVELS: { mode: GameMode; label: string; cls: string }[] = [
 export default function Home() {
   const [, setLocation] = useLocation();
   const createGame = useCreateGame();
-  const { logoutMutation, user } = useAuth();
+  const { logoutMutation, user, isGuest, exitGuest } = useAuth();
   const [starting, setStarting] = useState<GameMode | null>(null);
   const [holiday] = useState(() => getActiveHoliday());
 
@@ -152,11 +152,18 @@ export default function Home() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 rounded-full bg-zinc-900/80 border border-white/10 pl-3 pr-4 py-1.5" data-testid="home-player">
             <Star className="w-4 h-4 text-yellow-400" />
-            <span className="font-bold text-sm">{user?.name ?? "Player"}</span>
-            <span className="text-yellow-300 font-bold text-sm" data-testid="home-xp">
-              {(user?.xp ?? 0).toLocaleString()} XP
-            </span>
+            <span className="font-bold text-sm">{isGuest ? "Guest" : user?.name ?? "Player"}</span>
+            {!isGuest && (
+              <span className="text-yellow-300 font-bold text-sm" data-testid="home-xp">
+                {(user?.xp ?? 0).toLocaleString()} XP
+              </span>
+            )}
           </div>
+          {isGuest ? (
+            <Button size="sm" onClick={exitGuest} className="font-bold" data-testid="button-guest-login">
+              <LogIn className="w-4 h-4 mr-1.5" /> Log in
+            </Button>
+          ) : (
           <Button
             variant="ghost"
             size="sm"
@@ -167,6 +174,7 @@ export default function Home() {
           >
             <LogOut className="w-4 h-4 mr-1.5" /> Sign out
           </Button>
+          )}
         </div>
 
         {/* Title */}
@@ -194,7 +202,7 @@ export default function Home() {
         </header>
 
         {/* PLAY */}
-        <Section title="Play" hint="Win 300 XP · Draw 150 XP">
+        <Section title="Play" hint={isGuest ? "Log in to earn XP" : "Win 300 XP · Draw 150 XP"}>
           <div className="grid md:grid-cols-2 gap-4">
             <Tile icon={ComputerIcon} title="Vs Computer" description="Practise against the AI. Choose how tough:" accent="green" testId="tile-ai">
               <div className="flex gap-2 mt-3">
@@ -220,14 +228,14 @@ export default function Home() {
               busy={starting === "harri_smash"}
               testId="mode-harri_smash"
             />
-            <Tile
+            {!isGuest && <Tile
               icon={OnlineIcon}
               title="Online Match"
               description="Play a random opponent on another device"
               accent="emerald"
               href="/online"
               testId="button-play-online"
-            />
+            />}
             <Tile
               icon={TwoPlayersIcon}
               title="Two Players"
@@ -245,14 +253,14 @@ export default function Home() {
               href="/three-player"
               testId="button-three-player"
             />
-            <Tile
+            {!isGuest && <Tile
               icon={ChallengeIcon}
               title="Challenges"
               description="Puzzle levels and a new daily challenge"
               accent="red"
               href="/challenges"
               testId="button-challenges"
-            />
+            />}
             <Tile
               icon={CustomArmyIcon}
               title="Custom Army"
@@ -265,19 +273,19 @@ export default function Home() {
         </Section>
 
         {/* CREATE & COLLECT */}
-        <Section title="Create & Collect">
+        {!isGuest && <Section title="Create & Collect">
           <div className="grid md:grid-cols-3 gap-4">
             <Tile icon={StudioIcon} title="Piece Studio" description="Draw your own pieces" accent="pink" href="/piece-studio" testId="button-piece-studio" />
             <Tile icon={MarketIcon} title="Artist Market" description="Buy and sell piece packs" accent="emerald" href="/market" testId="button-artist-market" />
             <Tile icon={ShopIcon} title="Shop" description="Boards and piece styles" accent="purple" href="/shop" testId="button-shop" />
           </div>
-        </Section>
+        </Section>}
 
         {/* MORE */}
         <Section title="More">
           <div className="grid sm:grid-cols-3 gap-4">
-            <Tile icon={FriendsIcon} title="Friends" description="Add, challenge and gift XP" accent="sky" href="/friends" testId="button-friends" />
-            <Tile icon={TrophyIcon} title="Leaderboard" description="Top players and XP" accent="yellow" href="/leaderboard" testId="button-leaderboard" />
+            {!isGuest && <Tile icon={FriendsIcon} title="Friends" description="Add, challenge and gift XP" accent="sky" href="/friends" testId="button-friends" />}
+            {!isGuest && <Tile icon={TrophyIcon} title="Leaderboard" description="Top players and XP" accent="yellow" href="/leaderboard" testId="button-leaderboard" />}
             <Tile icon={HowToPlayIcon} title="How to Play" description="Learn the moves" accent="sky" href="/tutorial" testId="button-tutorial" />
           </div>
         </Section>
